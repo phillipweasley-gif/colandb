@@ -1,0 +1,19 @@
+# Shell commands checked before Bash runs them.
+# One rule per line, three columns separated by a TAB:
+#   level   block = refuse the call; ask = stop and ask the owner to approve it
+#   regex   POSIX extended regex (grep -E); use [[:space:]] not \s
+#   reason  shown to Claude (block) or to the owner (ask)
+# First match wins. After changing this file run: bash .claude/hooks/test-guards.sh
+block	(^|[;&|(][[:space:]]*|[[:space:]])rm[[:space:]]+(-[[:alnum:]-]+[[:space:]]+)*-[[:alpha:]]*[rR][[:alpha:]]*([[:space:]]+-[[:alnum:]-]+)*[[:space:]]+"?(/|/\*|~|~/|\$HOME|\$HOME/|\.|\./|\.\.|\.\./|\*)"?([[:space:]]|[;&|)]|$)	Recursive delete of the whole disk, home folder or repository. Delete only the specific files or folders the task needs.
+block	git([[:space:]]+-[^[:space:]]+)*[[:space:]]+push([[:space:]][^;&|]*)?[[:space:]](--force|--force-with-lease|--force-if-includes|-[[:alpha:]]*f[[:alpha:]]*|--mirror|--delete|-d|\+[^[:space:]]+)([[:space:]=]|[;&|]|$)	Force pushes and remote branch deletes rewrite history other Claude sessions rely on. Push a new commit instead.
+block	git([[:space:]]+-[^[:space:]]+)*[[:space:]]+push([[:space:]][^;&|]*)?[[:space:]]([^[:space:];&|]*:)?main([[:space:]]|[;&|]|$)	Never push to main. Push your branch and open a pull request (CLAUDE.md, rule 5).
+ask	git([[:space:]]+-[^[:space:]]+)*[[:space:]]+reset([[:space:]][^;&|]*)?[[:space:]]--hard	git reset --hard throws away uncommitted work.
+ask	git([[:space:]]+-[^[:space:]]+)*[[:space:]]+clean[[:space:]][^;&|]*-[[:alpha:]]*f	git clean -f permanently deletes untracked files.
+ask	gh[[:space:]]+workflow[[:space:]]+run[[:space:]][^;&|]*([Pp]romote)	Promote release to live puts a release on colandb.com. Going live is the owner's decision (CLAUDE.md, rule 7).
+ask	gh[[:space:]]+release[[:space:]]+edit[^;&|]*--prerelease(=|[[:space:]]+)false	Marking a release stable offers it to colandb.com. Going live is the owner's decision (CLAUDE.md, rule 7).
+block	gh[[:space:]]+release[[:space:]]+delete	Published releases are what the sites install; deleting one breaks the updater. Publish a new version instead.
+block	curl[[:space:]][^;&|]*(-X[[:space:]]*|--request[[:space:]=]+)(POST|PUT|PATCH|DELETE)[^;&|]*colandb\.com	colandb.com is live with real people on it. Test writes in the tests/ kit, never on live.
+block	curl[[:space:]][^;&|]*colandb\.com[^;&|]*(-X[[:space:]]*|--request[[:space:]=]+)(POST|PUT|PATCH|DELETE)	colandb.com is live with real people on it. Test writes in the tests/ kit, never on live.
+block	curl([[:space:]][^;&|]*)?[[:space:]](-d|--data[-a-z]*|-F|--form|--json)[[:space:]=][^;&|]*colandb\.com	colandb.com is live with real people on it. Test writes in the tests/ kit, never on live.
+block	curl[[:space:]][^;&|]*colandb\.com[^;&|]*[[:space:]](-d|--data[-a-z]*|-F|--form|--json)[[:space:]=]	colandb.com is live with real people on it. Test writes in the tests/ kit, never on live.
+ask	wp[[:space:]][^;&|]*--(url|ssh)[=[:space:]][^[:space:]]*colandb\.com	WP-CLI against colandb.com runs on the live site. Only when the owner asked for it.

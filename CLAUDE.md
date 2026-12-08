@@ -45,6 +45,13 @@ Since 2026-10-04 the owner works on colandb.com only. The staging site (`stg-mtb
 - **No analytics on the site.** The Privacy Policy promises none, so don't add Google Analytics or other tracking (see `docs/seo.md` for the SEO setup).
 - **Never copy the staging site over live.** Staging still has email simulation on, Brevo auto-push off, "ZZ TEST" events and a fake subscriber.
 
+## Learned corrections and guardrails
+
+- **Corrections the owner has taught Claude** live in `.claude/memory/corrections.md` and are loaded below. Follow every line. When the owner corrects you, run `/remember <correction>` so the next session knows it too. `/rules` lists everything.
+- **Guard hooks** (`.claude/hooks/`, see its `README.md`) check every shell command and file change before it runs: they block force pushes, pushes to `main`, hand edits to `dist/`, writes to colandb.com and secrets, and ask the owner before promoting a release or changing the guard rules. If a hook blocks you, don't work around it; tell the owner what you were trying to do.
+
+@.claude/memory/corrections.md
+
 ## Boundaries that must not be crossed
 
 - The events plugin owns public events only. All member data lives in the member plugin, which reads events only through `cec_get_public_event()` / `cec_get_public_events()` (see each `TECHNICAL_BRIEF.md`).
