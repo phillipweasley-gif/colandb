@@ -1,0 +1,10 @@
+# Files checked before Write/Edit change them (paths relative to the repo root).
+# One rule per line, three columns separated by a TAB:
+#   level   block = refuse the call; ask = stop and ask the owner to approve it
+#   regex   POSIX extended regex (grep -E); use [[:space:]] not \s
+#   reason  shown to Claude (block) or to the owner (ask)
+# First match wins. After changing this file run: bash .claude/hooks/test-guards.sh
+block	^dist/	dist/ is generated. Run bash tools/build-dist.sh instead of editing zips by hand.
+ask	^\.github/workflows/	Workflows decide how releases are published to the sites.
+ask	^release-hold\.txt$	Only remove a hold when the reason given in release-hold.txt is resolved.
+ask	^\.claude/(settings(\.local)?\.json|hooks/)	This changes the guard rules that limit what Claude can do in this repo.
