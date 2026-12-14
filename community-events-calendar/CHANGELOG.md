@@ -21,7 +21,7 @@ Events and pages can be set to Draft, but an organization or titleholder has no 
 - **Nothing is deleted.** Its profile, logo, Listed setting and event links stay. wp-admin still shows it, and unticking Hidden brings it all back.
 - New file `includes/class-cec-org-visibility.php` (term meta `cec_hidden`). `CEC_Next_Event::target()` checks it too, because that link runs through admin-post.php, where term lists aren't filtered.
 
-**Verified** in the local WordPress kit: new `tests/org-hidden-e2e.sh` 22/22 (before / hidden / un-hidden, a bad save refused, nothing deleted). Existing `tests/org-e2e.sh` re-run (see the pull request).
+**Verified** in the local WordPress kit: new `tests/org-hidden-e2e.sh` 22/22 (before / hidden / un-hidden, a bad save refused, nothing deleted). Existing `tests/org-e2e.sh` 147/147. No plugin warnings. `php -l` on every changed PHP file.
 
 ## 1.53.1
 
