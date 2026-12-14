@@ -6,6 +6,23 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 
 ---
 
+## 1.54.0
+
+**Hidden organizations** (owner, 2026-12-14: "Remove all mention of the Columbus Leather Collective from the website along with logos and place any page or event into drafts and unpublished status without deleting the content").
+
+Events and pages can be set to Draft, but an organization or titleholder has no draft state. Hiding it from the homepage grid ("Listed") still left its page up. **Hidden** is the draft state for an organization:
+
+- A new **Hidden** box on the organization's edit screen (Events → Partner Organizations), and a Hidden column in the list.
+- While Hidden, on the public site:
+  - its page (`/partner/<slug>/`) and its feed show "not found" (404, noindex);
+  - it is left out of every list: the homepage grids and menus, the Submit an Event, guest-edit and dashboard dropdowns, the email-updates choices, the public REST list, and the organization chips on event pages;
+  - its "next event" link goes to the homepage;
+  - it is left out of the Yoast sitemap.
+- **Nothing is deleted.** Its profile, logo, Listed setting and event links stay. wp-admin still shows it, and unticking Hidden brings it all back.
+- New file `includes/class-cec-org-visibility.php` (term meta `cec_hidden`). `CEC_Next_Event::target()` checks it too, because that link runs through admin-post.php, where term lists aren't filtered.
+
+**Verified** in the local WordPress kit: new `tests/org-hidden-e2e.sh` 22/22 (before / hidden / un-hidden, a bad save refused, nothing deleted). Existing `tests/org-e2e.sh` re-run (see the pull request).
+
 ## 1.53.1
 
 **Homepage upcoming events strip fixed on phones** (owner, 2026-11-21, iPhone screenshot: "This is not displaying correctly").

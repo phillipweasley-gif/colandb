@@ -49,6 +49,11 @@ class CEC_Next_Event {
 		if ( ! $term || is_wp_error( $term ) ) {
 			return '';
 		}
+		// 1.54.0: a hidden organization has no public page or events to point
+		// to (this runs through admin-post.php, where term lists aren't filtered).
+		if ( CEC_Org_Visibility::is_hidden( $term->term_id ) ) {
+			return '';
+		}
 		// _cec_start/_cec_end are stored as site-local "Y-m-d\TH:i" strings,
 		// so they compare correctly as text.
 		$now   = current_time( 'Y-m-d\TH:i' );

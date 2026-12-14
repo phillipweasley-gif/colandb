@@ -27,6 +27,7 @@ bash tests/setup-e2e.sh              # profiles v2 + step-by-step setup: 32 chec
 bash tests/mcp-e2e.sh                # Claude connector (MCP server): 61 checks, needs jq
 bash tests/dob-e2e.sh                # date of birth at sign-up, one-time step, under-18 lock, Show switches: 33 checks
 bash tests/org-e2e.sh                # organization & titleholder submissions, pages, grid, member links, page editor, menus, titleholder events, state and city filter, multiple titles, homepage limit and See More: 146 checks
+bash tests/org-hidden-e2e.sh         # hidden organizations (CEC 1.54.0): page and feed 404, left out of the grid, Submit an Event, email-updates, event chips, next-event links, REST and the sitemap; wp-admin still shows it; untick to restore; nothing deleted: 22 checks
 bash tests/import-e2e.sh             # importing .ics/.csv events for an organizer, and "Copy for Facebook, FetLife or Telegram": 30 checks
 bash tests/recurrence-e2e.sh         # recurring series saved from wp-admin: approving keeps each date, a schedule change regenerates once, no per-date emails: 5 checks
 bash tests/series-e2e.sh             # a series saved in wp-admin keeps its dates (1.45.1), and the 1.45.2 in-place repair: 13 checks
