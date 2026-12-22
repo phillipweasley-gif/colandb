@@ -4,6 +4,15 @@ Private member area for the Community Events Calendar site (project brief Phases
 
 ---
 
+## 0.40.1
+
+**"Add to my calendar" no longer starts with Going ticked** (owner, 2026-12-22: "When you add events for me are you marking me as going by default? Because I'm not going to all these events"). Nothing was marking the owner as going: their calendar held only the 5 events they added themselves, none of the events Claude added that day. But the event page's "Add to my calendar" box showed the **Going** pill already selected on every event not yet on the member's calendar, which reads as "you're going".
+
+- On an event that isn't on your calendar, neither Going nor Interested is ticked; you have to pick one (the browser asks), and a save with no choice comes back with "Choose Going or Interested first." and saves nothing.
+- Events already on your calendar still show your choice. Who-can-see-it keeps its default. Nothing else changed, and nobody is notified.
+
+**Verified** in the local WordPress kit: `tests/calendar-e2e.sh` 75/75, with 2 new checks (nothing ticked before choosing; an empty choice saves nothing). Regression: base e2e 60/60, profile 84/84. `tests/follows-e2e.sh` has 3 failures that happen identically on unchanged `main` (feed filter and blocking), so they're not from this change.
+
 ## 0.40.0
 
 **Event agreements, starting with the mosh pit** (owner, 2026-11-15: "a consent form on colandb.com ... that can be scanned using a QR code, they can login as a member and confirm or signup for free and confirm by entering their email address. Or if it's a known email address it'll ask for their password", modelled on the owner's Pet Event Consent Form in Drive). Comes with the 24 x 36 in "Mosh Pit Rules" poster, whose QR code opens `https://colandb.com/?cmp_agree=mosh-pit`.

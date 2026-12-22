@@ -82,6 +82,7 @@ class CMP_Calendar {
 			'cal_default' => array( 'success', __( 'Saved. New events start with this choice.', 'cmp' ) ),
 			'cal_full'    => array( 'error', __( 'This event is full, so you can\'t RSVP as Going. You can add it as Interested.', 'cmp' ) ),
 			'cal_gone'    => array( 'error', __( 'That event isn\'t available.', 'cmp' ) ),
+			'cal_pick'    => array( 'error', __( 'Choose Going or Interested first.', 'cmp' ) ),
 			'cal_feed_on' => array( 'success', __( 'Your private calendar link is ready. Add it to your phone\'s calendar below.', 'cmp' ) ),
 			'cal_feed_new' => array( 'success', __( 'New link made. The old one has stopped working, so add the new one to your calendar app.', 'cmp' ) ),
 			'cal_feed_off' => array( 'success', __( 'Your calendar link is turned off. Calendar apps using it will stop updating.', 'cmp' ) ),
@@ -313,6 +314,9 @@ class CMP_Calendar {
 			self::remove( $user_id, $event_id );
 			$go( 'cal_removed' );
 		}
+		if ( 'save' === $do && ! in_array( $response, self::RESPONSES, true ) ) {
+			$go( 'cal_pick' );
+		}
 		$result = 'save' === $do ? self::save( $user_id, $event_id, $response, self::allowed_audience( $user_id, $audience ) ) : 'gone';
 		$go( 'ok' === $result ? 'cal_saved' : ( 'full' === $result ? 'cal_full' : 'cal_gone' ) );
 	}
@@ -327,12 +331,16 @@ class CMP_Calendar {
 			. '<input type="hidden" name="back" value="' . esc_attr( $back ) . '" /><input type="hidden" name="_cmp_nonce" value="' . esc_attr( wp_create_nonce( self::NONCE ) ) . '" />';
 	}
 
-	/** Two rows of pill choices: Going / Interested, and who can see it. */
+	/**
+	 * Two rows of pill choices: Going / Interested, and who can see it.
+	 * $response '' leaves both unticked (an event not on the calendar yet),
+	 * so a ticked "Going" only ever means the member chose it (0.40.1).
+	 */
 	private static function choices_html( $prefix, $response, $audience ) {
 		$html = '<fieldset class="cmp-cal-choice"><legend>' . esc_html__( 'Your plan', 'cmp' ) . '</legend><div class="cmp-cal-pills">';
 		foreach ( self::response_labels() as $k => $l ) {
 			$id    = $prefix . '_r_' . $k;
-			$html .= '<span class="cmp-cal-pill"><input type="radio" id="' . esc_attr( $id ) . '" name="response" value="' . esc_attr( $k ) . '"' . checked( $response, $k, false ) . ' /><label for="' . esc_attr( $id ) . '">' . esc_html( $l ) . '</label></span>';
+			$html .= '<span class="cmp-cal-pill"><input type="radio" id="' . esc_attr( $id ) . '" name="response" value="' . esc_attr( $k ) . '"' . checked( $response, $k, false ) . ' required /><label for="' . esc_attr( $id ) . '">' . esc_html( $l ) . '</label></span>';
 		}
 		$html .= '</div></fieldset><fieldset class="cmp-cal-choice"><legend>' . esc_html__( 'Who can see it on your profile', 'cmp' ) . '</legend><div class="cmp-cal-pills">';
 		foreach ( self::audience_labels( get_current_user_id() ) as $k => $l ) {
@@ -363,7 +371,7 @@ class CMP_Calendar {
 		$entry = self::get( $user_id, $event_id );
 		$rsvp  = class_exists( 'CEC_RSVP' ) && method_exists( 'CEC_RSVP', 'accepts_member_rsvp' ) && CEC_RSVP::accepts_member_rsvp( $event_id );
 		$form  = self::form_open( 'save', $event_id, 'event' )
-			. self::choices_html( 'cmp_cal_' . $event_id, $entry ? $entry->response : 'going', $entry ? $entry->audience : self::default_audience( $user_id ) )
+			. self::choices_html( 'cmp_cal_' . $event_id, $entry ? $entry->response : '', $entry ? $entry->audience : self::default_audience( $user_id ) )
 			. ( $rsvp ? '<p class="cmp-cal-note">' . esc_html__( 'Going also counts as your RSVP. Organizers see a headcount; your name is never shown publicly.', 'cmp' ) . '</p>' : '' )
 			. '<button type="submit" class="cmp-cal-btn">' . esc_html( $entry ? __( 'Save changes', 'cmp' ) : __( 'Add to my calendar', 'cmp' ) ) . '</button></form>';
 		if ( ! $entry ) {
