@@ -212,7 +212,9 @@ class CEC_Shortcodes {
 		$event_type   = isset( $_GET['cec_event_type'] ) ? sanitize_title( wp_unslash( $_GET['cec_event_type'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$venue        = isset( $_GET['cec_venue'] ) ? sanitize_title( wp_unslash( $_GET['cec_venue'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$date_range   = isset( $_GET['cec_date_range'] ) ? sanitize_key( wp_unslash( $_GET['cec_date_range'] ) ) : 'all_upcoming'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( ! in_array( $date_range, array( 'this_week', 'this_month', 'next_3_months', 'all_upcoming' ), true ) ) {
+		// 1.55.0: `week-YYYY-MM-DD` (see CEC_Week_Link) is a fixed seven days,
+		// for links in weekly social posts.
+		if ( ! in_array( $date_range, array( 'this_week', 'this_month', 'next_3_months', 'all_upcoming' ), true ) && ! CEC_Week_Link::is_week( $date_range ) ) {
 			$date_range = 'all_upcoming';
 		}
 		$sort = isset( $_GET['cec_sort'] ) && 'date_desc' === $_GET['cec_sort'] ? 'date_desc' : 'date_asc'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -245,6 +247,9 @@ class CEC_Shortcodes {
 					<?php endforeach; ?>
 				</select>
 				<select class="cec-filter" data-filter="cec_date_range" aria-label="<?php esc_attr_e( 'Filter by date range', 'cec' ); ?>">
+					<?php if ( CEC_Week_Link::is_week( $date_range ) ) : ?>
+						<option value="<?php echo esc_attr( $date_range ); ?>" selected="selected"><?php echo esc_html( CEC_Week_Link::label( $date_range ) ); ?></option>
+					<?php endif; ?>
 					<option value="this_week" <?php selected( $date_range, 'this_week' ); ?>><?php esc_html_e( 'This Week', 'cec' ); ?></option>
 					<option value="this_month" <?php selected( $date_range, 'this_month' ); ?>><?php esc_html_e( 'This Month', 'cec' ); ?></option>
 					<option value="next_3_months" <?php selected( $date_range, 'next_3_months' ); ?>><?php esc_html_e( 'Next 3 Months', 'cec' ); ?></option>
@@ -316,7 +321,11 @@ class CEC_Shortcodes {
 		// presets (not an open picker) — "All Upcoming" is the one that
 		// matches today's existing unbounded behavior, so it adds no
 		// upper-bound clause at all.
-		if ( ! empty( $filters['cec_date_range'] ) ) {
+		if ( ! empty( $filters['cec_date_range'] ) && CEC_Week_Link::is_week( $filters['cec_date_range'] ) ) {
+			// 1.55.0: a fixed week from a shared link (the "not past" clause
+			// above still applies, so ended events stay hidden).
+			$args['meta_query'] = array_merge( $args['meta_query'], CEC_Week_Link::meta_clauses( $filters['cec_date_range'] ) );
+		} elseif ( ! empty( $filters['cec_date_range'] ) ) {
 			$range_end = CEC_Event_Helper::date_range_preset_end( $filters['cec_date_range'] );
 			if ( $range_end ) {
 				$args['meta_query'][] = array(

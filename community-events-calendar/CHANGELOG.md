@@ -6,6 +6,20 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 
 ---
 
+## 1.55.0
+
+**One-week links for the events list** (owner, 2026-12-22: a weekly Instagram post of the coming week's events "with a QR code that goes to that week's calendar").
+
+The events list (`[cec_events]`, the Community Events page) could only open on "This Week", which runs from the day the link is opened to Saturday, so a link printed on a post changes meaning every day. Its date-range filter now also accepts **`week-YYYY-MM-DD`**: the seven days starting on that date, in the site's time zone. For example `https://colandb.com/community-events/?cec_date_range=week-2026-12-28` shows Dec 28 to Jan 3.
+
+- The week starts on the date in the link, not on the First Day of Week setting, so whoever makes the link chooses the days exactly.
+- The filter shows the week as its chosen option ("Week of Dec 28 – Jan 3"). Picking another range and pressing Filter works as before; the address bar keeps the value, as for the other ranges.
+- An event is shown if any part of it falls in the week (a weekend that starts the Friday before counts). Events that have already ended stay hidden, as in every other range, so a link opened mid-week shows what's still to come, and a link to a past week says "No upcoming events found."
+- Anything that isn't a real date (`week-2026-02-30`, `weekly`, …) falls back to All Upcoming, as unknown values already did.
+- New `CEC_Week_Link` (`includes/class-cec-week-link.php`) reads, labels and bounds the week; `CEC_Shortcodes::list_grid()` / `render_events_html()` call it. Month view, the AJAX handler and `frontend.js` are unchanged (the AJAX filter already passes the value through `sanitize_key()`, which keeps it intact).
+
+Verified in the `tests/` kit: `php -l` on every changed file; new `tests/week-link-e2e.sh` 21/21 (in/out at both edges, a multi-day event running into the week, no end time, label, AJAX filter, Latest First, a past week, four bad values, the presets unchanged, a real page load by link); `calendar-e2e.sh` 73/73; `upcoming-e2e.sh` 14/15, the one failure is its own "no plugin warnings" line, which also fails on `main` without this change (`grep -c … || echo 0` prints "0" twice; debug.log has no plugin lines). Month view untouched, so `snap.php` was not needed.
+
 ## 1.54.1
 
 **"Partner Organizations" wording removed** (owner, 2026-12-22: "We shouldn't reference partner orgs yet because we don't have any").
