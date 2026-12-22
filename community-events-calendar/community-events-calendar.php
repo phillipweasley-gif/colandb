@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Community Events Calendar
  * Description: Member and admin-managed community events calendar with submissions, approval workflow, organizations & titleholders, recurring events, postponed/cancelled status, RSS/email subscriptions, volunteer inquiries, RSVP, and Elementor widgets. Shortcodes: [cec_calendar] month view, [cec_submit_org] organization/titleholder listing form, [cec_partner_orgs kind="organization|titleholder" limit="6" shuffle="yes" more="/organizations/"] listed groups grid, [cec_events view="grid|list"] filterable grid/list, [cec_upcoming count="8"] scrolling upcoming events, [cec_submit_event] front-end submission form, [cec_admin_dashboard] front-end approval dashboard for delegated Calendar Managers, [cec_my_events] lets a submitter manage their own events, [cec_login]/[cec_register] styled account forms, [cec_manage_submission] guest email-link editing, [cec_subscribe] email subscriptions to all events or specific organizations, [cec_volunteer_form] volunteer inquiry form. Full docs on the Events > Settings page.
- * Version: 1.55.0
+ * Version: 1.56.0
  * Author: RA Marketing
  * Text Domain: cec
  */
@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'CEC_VERSION', '1.55.0' );
+define( 'CEC_VERSION', '1.56.0' );
 define( 'CEC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CEC_URL', plugin_dir_url( __FILE__ ) );
 define( 'CEC_TABLE_RSVP', 'cec_rsvps' );
@@ -40,6 +40,7 @@ require_once CEC_DIR . 'includes/class-cec-my-events.php';
 require_once CEC_DIR . 'includes/class-cec-guest-edit.php';
 require_once CEC_DIR . 'includes/class-cec-dashboard-ajax.php';
 require_once CEC_DIR . 'includes/class-cec-templates.php';
+require_once CEC_DIR . 'includes/class-cec-seo.php';
 require_once CEC_DIR . 'includes/class-cec-feeds.php';
 require_once CEC_DIR . 'includes/class-cec-subscribers.php';
 require_once CEC_DIR . 'includes/class-cec-volunteers.php';
@@ -185,6 +186,7 @@ final class CEC_Plugin {
 		CEC_Intake_API::init();
 		CEC_Intake_REST::init();
 		CEC_Locations::init();
+		CEC_Seo::init();
 		add_action( 'updated_post_meta', array( 'CEC_RSVP', 'on_start_meta_updated' ), 10, 4 );
 
 		add_filter( 'query_vars', array( 'CEC_Ical', 'add_query_vars' ) );

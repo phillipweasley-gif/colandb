@@ -6,6 +6,19 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 
 ---
 
+## 1.56.0
+
+**Event pages easier to find in search** (owner, 2026-12-22: "I also need to optimize for SEO … on both the event pages, the website").
+
+Search Console showed event pages getting hundreds of impressions for searches like "folsom street fair 2027" and "kinkfest 2027" but very few clicks, and local searches like "bdsm columbus" barely reaching the site. A search result for an event said only "<Event> - Central Ohio Leather & Beyond": no date, no city.
+
+- **Titles with the date and city.** New `CEC_Seo` (`includes/class-cec-seo.php`) gives each event page the title "<Event> – Thu, Dec 24, 2026 · Columbus, OH | COL&B" (Yoast's organization alternate name, else the site name). A weekend reads "Jan 22–24, 2027"; across months "Jan 30 – Feb 1, 2027"; a night out that ends by 6 AM the next day counts as one day. The city is left out when the title already names it, and an online event says "Online". The share preview (og:title) matches. Without Yoast, WordPress's own title parts are used.
+- **Descriptions that start with when and where** for events with no short description: "Fri, Mar 12, 2027, 7 PM at Slammers Bar, Columbus, OH. <first words of the description>", cut at a word at 155 characters. An event's own short description is kept as written.
+- **Anything typed into Yoast's own SEO title or description box for an event wins**; this only replaces the automatic ones.
+- **Event data for Google** (`CEC_Event_Helper::event_schema()`): the venue is now a `PostalAddress` with street, city, state and country (country "USA"/"US" written as `US`) instead of the street line alone, so Google can tell which city an event is in. The full-size photo is listed first (Google prefers images at least 1200px wide), then the card size. With no host website typed in, the organizer links to the host's organization page on the site. `data()` now also returns `display_time_mode`.
+
+Verified in the `tests/` kit: `php -l` on every changed file; new `tests/event-seo-e2e.sh` 34/34, without Yoast and with Yoast SEO 29.1 (titles, descriptions, the JSON-LD address, images, organizer link, hand-typed Yoast boxes win, no plugin warnings); `calendar-e2e.sh` 73/73; `locations-e2e.sh` 31/36, the same 5 failures as on `main` without this change. Month view untouched, so `snap.php` was not needed.
+
 ## 1.55.0
 
 **One-week links for the events list** (owner, 2026-12-22: a weekly Instagram post of the coming week's events "with a QR code that goes to that week's calendar").

@@ -115,6 +115,7 @@ class CEC_Event_Helper {
 			'end_ts'           => $end_raw ? strtotime( $end_raw ) : 0,
 			'time_mode'        => $time_mode,
 			'display_time_mode' => $display_mode,
+			'display_time_mode' => $display_mode,
 			'timezone'         => $timezone,
 			'timezone_abbr'    => in_array( $display_mode, array( 'exact', 'start_only' ), true ) ? self::timezone_abbr( $timezone, $start_raw ) : '',
 			'start_display'    => self::format_start_display( $start_raw, $display_mode ),
@@ -581,8 +582,11 @@ class CEC_Event_Helper {
 		if ( $end_dt ) {
 			$schema['endDate'] = $end_dt->format( 'c' );
 		}
-		if ( $data['thumb_card'] ) {
-			$schema['image'] = array( $data['thumb_card'] );
+		// Google asks for a large image (at least 1200px wide where there is
+		// one), so the full-size photo goes first and the card size after it.
+		$images = array_values( array_unique( array_filter( array( get_the_post_thumbnail_url( $data['id'], 'full' ), $data['thumb_card'] ) ) ) );
+		if ( $images ) {
+			$schema['image'] = $images;
 		}
 
 		if ( 'online' === $data['location_mode'] && $data['online_url'] ) {
@@ -595,8 +599,9 @@ class CEC_Event_Helper {
 				'@type' => 'Place',
 				'name'  => $data['venue_name'] ? $data['venue_name'] : $data['address'],
 			);
-			if ( $data['address'] ) {
-				$place['address'] = $data['address'];
+			$address = self::schema_address( $data );
+			if ( $address ) {
+				$place['address'] = $address;
 			}
 			$schema['location'] = $place;
 			if ( 'hybrid' === $data['location_mode'] && $data['online_url'] ) {
@@ -619,6 +624,10 @@ class CEC_Event_Helper {
 		);
 		if ( $data['host_org_url'] ) {
 			$schema['organizer']['url'] = $data['host_org_url'];
+		} elseif ( ! empty( $data['partners'][0]['link'] ) && ! is_wp_error( $data['partners'][0]['link'] ) ) {
+			// No website typed in for the host: point to its organization
+			// page on this site instead.
+			$schema['organizer']['url'] = $data['partners'][0]['link'];
 		}
 
 		$sold_out = $data['rsvp_capacity'] > 0 && $data['rsvp_taken'] >= $data['rsvp_capacity'];
@@ -641,6 +650,39 @@ class CEC_Event_Helper {
 		}
 
 		return $schema;
+	}
+
+	/**
+	 * The venue as a schema.org PostalAddress, so search engines can tell
+	 * which city an event is in: the street line plus the venue's city,
+	 * state and country. A street line that already ends with the city and
+	 * state ("49 Parsons Ave, Columbus, OH 43215") is kept whole. With no
+	 * city on file, the plain street text as before.
+	 *
+	 * @return array|string
+	 */
+	public static function schema_address( $data ) {
+		$street  = trim( (string) $data['address'] );
+		$city    = trim( (string) $data['city'] );
+		$region  = trim( (string) $data['region'] );
+		$country = trim( (string) $data['country'] );
+		if ( '' === $city && '' === $region ) {
+			return $street;
+		}
+		$address = array( '@type' => 'PostalAddress' );
+		if ( '' !== $street ) {
+			$address['streetAddress'] = $street;
+		}
+		if ( '' !== $city ) {
+			$address['addressLocality'] = $city;
+		}
+		if ( '' !== $region ) {
+			$address['addressRegion'] = $region;
+		}
+		if ( '' !== $country ) {
+			$address['addressCountry'] = in_array( strtoupper( $country ), array( 'USA', 'US', 'U.S.', 'U.S.A.', 'UNITED STATES' ), true ) ? 'US' : $country;
+		}
+		return $address;
 	}
 
 	private static function schema_attendance_mode( $location_mode ) {
