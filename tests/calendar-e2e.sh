@@ -193,7 +193,7 @@ ok "retention: entries for events over 12 months ago removed, upcoming kept" $([
 ok "export lists calendar entries and the default" $(ev "\$j=wp_json_encode(CMP_Account::export('calann@example.com'),JSON_UNESCAPED_SLASHES); echo false!==strpos(\$j,'ZZ Rope Jam')&&false!==strpos(\$j,'Who sees new calendar events by default')?1:0;")
 ok "erase removes them and the private link" $(ev "CMP_Account::erase('calann@example.com'); global \$wpdb; echo 0===(int)\$wpdb->get_var(\"SELECT COUNT(*) FROM $CAL WHERE user_id=$ANN\") && ''===CMP_Calendar::feed_token($ANN)?1:0;")
 
-echo "== Next-event link for a Partner Organization or Titleholder (Events Calendar 1.33.0)"
+echo "== Next-event link for an Organization or Titleholder (Events Calendar 1.33.0)"
 ORG=$(ev '$t=term_exists("ZZ Next Org","cec_partner_org"); if(!$t){$t=wp_insert_term("ZZ Next Org","cec_partner_org",array("slug"=>"zz-next-org"));} echo (int)$t["term_id"];')
 EMPTY=$(ev '$t=term_exists("ZZ Empty Org","cec_partner_org"); if(!$t){$t=wp_insert_term("ZZ Empty Org","cec_partner_org",array("slug"=>"zz-empty-org"));} echo (int)$t["term_id"];')
 NPAST=$(event "ZZ Org Past" -10); NCANC=$(event "ZZ Org Cancelled" 5); NNEXT=$(event "ZZ Org Next" 8); NLATER=$(event "ZZ Org Later" 20)

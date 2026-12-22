@@ -78,7 +78,7 @@ class CEC_Meta_Boxes {
 		<div class="cec-mb-row">
 			<label><?php esc_html_e( 'Source Link (optional, editorial use)', 'cec' ); ?></label>
 			<input type="url" name="cec_source_url" placeholder="https://" value="<?php echo esc_attr( $m( '_cec_source_url' ) ); ?>" />
-			<p class="description"><?php esc_html_e( "Where this listing's details were originally found, if copied in from elsewhere (a partner's site, a press release) — not shown to the public.", 'cec' ); ?></p>
+			<p class="description"><?php esc_html_e( "Where this listing's details were originally found, if copied in from elsewhere (a host's site, a press release) — not shown to the public.", 'cec' ); ?></p>
 		</div>
 
 		<h3><?php esc_html_e( 'Where', 'cec' ); ?></h3>
@@ -142,9 +142,9 @@ class CEC_Meta_Boxes {
 			</div>
 		</div>
 
-		<h3><?php esc_html_e( 'Partner Organizations & Titleholders', 'cec' ); ?></h3>
+		<h3><?php esc_html_e( 'Organizations & Titleholders', 'cec' ); ?></h3>
 		<div class="cec-mb-row">
-			<p class="description"><?php esc_html_e( 'Checked in the Partner Organizations & Titleholders box in the sidebar. Checking one fills in Code of Conduct / RSVP fields below from that organization\'s saved defaults, but only the ones still empty — manage defaults under Events > Partner Organizations.', 'cec' ); ?></p>
+			<p class="description"><?php esc_html_e( 'Checked in the Organizations & Titleholders box in the sidebar. Checking one fills in Code of Conduct / RSVP fields below from that organization\'s saved defaults, but only the ones still empty — manage defaults under Events > Organizations & Titleholders.', 'cec' ); ?></p>
 			<label><?php esc_html_e( "Don't see your organization or titleholder? Add it", 'cec' ); ?></label>
 			<input type="text" name="cec_new_partner_org" placeholder="<?php esc_attr_e( 'Organization or titleholder name (leave blank to skip)', 'cec' ); ?>" />
 		</div>
