@@ -181,6 +181,19 @@ body.cec-plugin-page {
 	font-weight: 700;
 	flex-shrink: 0;
 }
+/* 1.57.0: the arrow is a drawn SVG, centered by flex with the theme's
+   button padding and line-height taken away (a text arrow sat low and
+   to one side on phones). */
+.cec-calendar-wrap .cec-cal-nav,
+.cec-calendar-wrap .cec-cal-wnav {
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	padding: 0 !important;
+	line-height: 1 !important;
+	min-height: 0 !important;
+}
+.cec-calendar-wrap .cec-cal-arrow { display: block; flex-shrink: 0; }
 .cec-calendar-wrap .cec-cal-nav:hover,
 .cec-calendar-wrap .cec-cal-nav:focus-visible,
 .cec-calendar-wrap .cec-cal-nav:active {
@@ -952,3 +965,93 @@ a.cec-cal-day-detail-title:hover, a.cec-cal-day-detail-title:focus-visible { col
 .cec-account-links { max-width: 640px !important; margin: 0 auto 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; }
 .cec-account-links a.cec-btn { min-height: 44px; display: inline-flex !important; align-items: center; text-decoration: none !important; }
 .cec-auth-note { margin: 0 0 12px !important; color: var(--cec-muted); text-align: center; }
+
+/* ---------- Phone week view and Week / Month switch (1.57.0) ----------
+   Phones only (below 700px): the calendar opens on a day-by-day list of
+   one week (CEC_Phone_Week), with a switch to the month grid. Desktop
+   never shows either; its month view is unchanged. Buttons are hardened
+   against the theme's global button styles, as the rest of the calendar. */
+.cec-calendar-wrap .cec-cal-viewswitch,
+.cec-calendar-wrap .cec-cal-weekview { display: none; }
+
+.cec-calendar-wrap .cec-cal-viewswitch { gap: 0; margin: 0 0 16px; border: 1.5px solid var(--cec-secondary); border-radius: var(--cec-pill); overflow: hidden; }
+.cec-calendar-wrap .cec-cal-viewbtn {
+	all: unset;
+	box-sizing: border-box !important;
+	flex: 1 1 50% !important;
+	min-height: 44px !important;
+	display: flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	padding: 0 12px !important;
+	margin: 0 !important;
+	background: transparent !important;
+	color: var(--cec-text) !important;
+	border: none !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	font: 700 14px/1 'Inter', sans-serif !important;
+	text-transform: uppercase !important;
+	letter-spacing: .06em !important;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+.cec-calendar-wrap .cec-cal-viewbtn:hover, .cec-calendar-wrap .cec-cal-viewbtn:focus, .cec-calendar-wrap .cec-cal-viewbtn:active { background: transparent !important; color: var(--cec-text) !important; box-shadow: none !important; border: none !important; }
+.cec-calendar-wrap .cec-cal-viewbtn[aria-pressed="true"],
+.cec-calendar-wrap .cec-cal-viewbtn[aria-pressed="true"]:hover,
+.cec-calendar-wrap .cec-cal-viewbtn[aria-pressed="true"]:focus { background: var(--cec-secondary) !important; color: #100F0F !important; }
+.cec-calendar-wrap .cec-cal-viewbtn:focus-visible { outline: 2px solid var(--cec-primary) !important; outline-offset: -4px; }
+
+.cec-calendar-wrap .cec-cal-wheader { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.cec-calendar-wrap .cec-cal-wtitle { margin: 0; flex: 1; text-align: center; font-size: 18px; color: var(--cec-primary); }
+.cec-calendar-wrap .cec-cal-wtitle:focus { outline: none; }
+.cec-calendar-wrap .cec-cal-wnav {
+	background: var(--cec-primary) !important;
+	color: #0b0a12 !important;
+	border: none !important;
+	border-radius: 50% !important;
+	box-shadow: none !important;
+	width: 44px;
+	height: 44px;
+	cursor: pointer;
+	flex-shrink: 0;
+}
+.cec-calendar-wrap .cec-cal-wnav:hover, .cec-calendar-wrap .cec-cal-wnav:focus-visible, .cec-calendar-wrap .cec-cal-wnav:active { background: var(--cec-primary) !important; color: #0b0a12 !important; box-shadow: 0 0 16px var(--cec-primary) !important; }
+.cec-calendar-wrap .cec-cal-wtoday {
+	background: var(--cec-secondary) !important;
+	color: #100F0F !important;
+	border: none !important;
+	border-radius: var(--cec-pill) !important;
+	box-shadow: none !important;
+	text-transform: uppercase !important;
+	padding: 0 14px !important;
+	min-height: 44px;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: .03em;
+	cursor: pointer;
+	flex-shrink: 0;
+}
+.cec-calendar-wrap .cec-cal-wtoday[hidden] { display: none !important; }
+.cec-calendar-wrap .cec-cal-wtoday:hover, .cec-calendar-wrap .cec-cal-wtoday:focus-visible, .cec-calendar-wrap .cec-cal-wtoday:active { background: var(--cec-secondary) !important; color: #100F0F !important; box-shadow: 0 0 16px var(--cec-secondary) !important; }
+.cec-calendar-wrap .cec-cal-wcount { text-align: center; font-size: 13px; color: var(--cec-muted); margin: 0 0 14px; }
+.cec-calendar-wrap.cec-cal-wloading .cec-cal-weekview { opacity: .55; transition: opacity .15s; }
+
+.cec-calendar-wrap .cec-cal-wdays { list-style: none; margin: 0; padding: 0; }
+.cec-calendar-wrap .cec-cal-wday { margin: 0; padding: 14px 0 6px; border-top: 1px solid var(--cec-border-soft); }
+.cec-calendar-wrap .cec-cal-wday-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 0 0 10px; font-size: 16px; text-transform: none; color: var(--cec-text); }
+.cec-calendar-wrap .cec-cal-wday-name { font-family: 'Archivo Black', sans-serif; }
+.cec-calendar-wrap .cec-cal-wday-date { font-size: 14px; font-weight: 600; color: var(--cec-muted); }
+.cec-calendar-wrap .cec-cal-wday-tag { align-self: center; background: var(--cec-primary); color: #100F0F; border-radius: var(--cec-pill); padding: 3px 10px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+.cec-calendar-wrap .cec-cal-wday-today .cec-cal-wday-name { color: var(--cec-primary); }
+/* An empty day is one short line, so a quiet week stays short. */
+.cec-calendar-wrap .cec-cal-wday-empty { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 12px 0; }
+.cec-calendar-wrap .cec-cal-wday-empty .cec-cal-wday-heading { margin: 0; font-size: 15px; }
+.cec-calendar-wrap .cec-cal-wday-none { margin: 0; font-size: 13px; color: var(--cec-muted); }
+.cec-calendar-wrap .cec-cal-wday-past .cec-cal-wday-heading { opacity: .7; }
+
+@media (max-width: 700px) {
+	.cec-calendar-wrap .cec-cal-viewswitch { display: flex; }
+	.cec-calendar-wrap[data-phone-view="week"] .cec-cal-weekview { display: block; }
+	.cec-calendar-wrap[data-phone-view="week"] .cec-cal-month { display: none; }
+}

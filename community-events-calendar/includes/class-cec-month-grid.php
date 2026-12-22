@@ -72,6 +72,30 @@ class CEC_Month_Grid {
 	}
 
 	/**
+	 * One item as the day lists and the phone views use it (the JSON
+	 * payload's shape). $true_start_date is the item's own first day,
+	 * Y-m-d, even when the view starts later. Public since 1.57.0 so the
+	 * phone week view (CEC_Phone_Week) builds the same entries.
+	 */
+	public static function day_entry( $item, $true_start_date ) {
+		return array(
+			'id'         => $item['id'],
+			'title'      => $item['title'],
+			'permalink'  => $item['url'],
+			'date_range' => $item['detail']['date_range'],
+			'location'   => $item['detail']['location'],
+			'host'       => $item['detail']['host'],
+			'badge'      => $item['detail']['badge'],
+			'badgeClass' => $item['detail']['badgeClass'],
+			'social'     => isset( $item['detail']['social'] ) ? $item['detail']['social'] : '',
+			'startDate'  => $true_start_date,
+			'endDate'    => $item['end_ts'] ? date_i18n( 'Y-m-d', max( $item['end_ts'], $item['start_ts'] ) ) : $true_start_date,
+			'time'       => isset( $item['detail']['time'] ) ? $item['detail']['time'] : '',
+			'status'     => $item['status'],
+		);
+	}
+
+	/**
 	 * @param int   $month
 	 * @param int   $year
 	 * @param array $items   Grid items (see class comment).
@@ -116,21 +140,7 @@ class CEC_Month_Grid {
 		$events_by_date   = array();
 
 		$add_to_date = function ( $date, $item, $true_start_date ) use ( &$events_by_date ) {
-			$events_by_date[ $date ][] = array(
-				'id'         => $item['id'],
-				'title'      => $item['title'],
-				'permalink'  => $item['url'],
-				'date_range' => $item['detail']['date_range'],
-				'location'   => $item['detail']['location'],
-				'host'       => $item['detail']['host'],
-				'badge'      => $item['detail']['badge'],
-				'badgeClass' => $item['detail']['badgeClass'],
-				'social'     => isset( $item['detail']['social'] ) ? $item['detail']['social'] : '',
-				'startDate'  => $true_start_date,
-				'endDate'    => $item['end_ts'] ? date_i18n( 'Y-m-d', max( $item['end_ts'], $item['start_ts'] ) ) : $true_start_date,
-				'time'       => isset( $item['detail']['time'] ) ? $item['detail']['time'] : '',
-				'status'     => $item['status'],
-			);
+			$events_by_date[ $date ][] = self::day_entry( $item, $true_start_date );
 		};
 
 		foreach ( $items as $item ) {
@@ -205,9 +215,9 @@ class CEC_Month_Grid {
 			<span class="cec-cal-legend-item cec-cal-legend-note"><?php esc_html_e( 'Arrows mark events continuing into the next week.', 'cec' ); ?></span>
 		</div>
 		<div class="cec-cal-header">
-			<button type="button" class="cec-cal-nav cec-cal-prev" data-month="<?php echo esc_attr( date( 'n', $prev_ts ) ); ?>" data-year="<?php echo esc_attr( date( 'Y', $prev_ts ) ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Previous month, %s', 'cec' ), date_i18n( 'F Y', $prev_ts ) ) ); ?>">&larr;</button>
+			<button type="button" class="cec-cal-nav cec-cal-prev" data-month="<?php echo esc_attr( date( 'n', $prev_ts ) ); ?>" data-year="<?php echo esc_attr( date( 'Y', $prev_ts ) ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Previous month, %s', 'cec' ), date_i18n( 'F Y', $prev_ts ) ) ); ?>"><?php echo CEC_Phone_Week::arrow_svg( 'left' ); // phpcs:ignore WordPress.Security.EscapeOutput -- fixed markup. ?></button>
 			<h3><?php echo esc_html( $month_label ); ?></h3>
-			<button type="button" class="cec-cal-nav cec-cal-next" data-month="<?php echo esc_attr( date( 'n', $next_ts ) ); ?>" data-year="<?php echo esc_attr( date( 'Y', $next_ts ) ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Next month, %s', 'cec' ), date_i18n( 'F Y', $next_ts ) ) ); ?>">&rarr;</button>
+			<button type="button" class="cec-cal-nav cec-cal-next" data-month="<?php echo esc_attr( date( 'n', $next_ts ) ); ?>" data-year="<?php echo esc_attr( date( 'Y', $next_ts ) ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Next month, %s', 'cec' ), date_i18n( 'F Y', $next_ts ) ) ); ?>"><?php echo CEC_Phone_Week::arrow_svg( 'right' ); // phpcs:ignore WordPress.Security.EscapeOutput -- fixed markup. ?></button>
 			<button type="button" class="cec-cal-today-btn" data-month="<?php echo esc_attr( date_i18n( 'n' ) ); ?>" data-year="<?php echo esc_attr( date_i18n( 'Y' ) ); ?>" data-date="<?php echo esc_attr( date_i18n( 'Y-m-d' ) ); ?>"<?php echo $is_current_month ? '' : ' data-jump="1"'; ?>><?php esc_html_e( 'Today', 'cec' ); ?></button>
 		</div>
 		<?php
@@ -590,7 +600,11 @@ class CEC_Month_Grid {
 		return ob_get_clean();
 	}
 
-	private static function render_phone_card( $ev, $date ) {
+	/**
+	 * One event card for the phone views (day list, and the week view
+	 * since 1.57.0). Mirrored by phoneCard() in frontend.js.
+	 */
+	public static function render_phone_card( $ev, $date ) {
 		$single = $ev['startDate'] === $ev['endDate'];
 		$chip   = $single ? ( $ev['time'] ? $ev['time'] : __( 'All day', 'cec' ) ) : $ev['date_range'];
 		$of     = '';

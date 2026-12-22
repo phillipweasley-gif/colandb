@@ -92,6 +92,8 @@ function ok( name, cond, got ) {
 
 	// Phone: its own grid and day list; the desktop panel is hidden.
 	page = await open( 390, 844 );
+	// Since CEC 1.57.0 phones open on the week view; the month grid is behind "Month".
+	await page.click( '.cec-cal-viewbtn[data-view="month"]' );
 	ok( 'phone: phone calendar shows', await page.isVisible( '.cec-cal-phone' ) );
 	ok( 'phone: desktop grid and panel hidden', ! await page.isVisible( '.cec-cal-grid-wrap' ) && ! await page.isVisible( '.cec-cal-day-detail' ) );
 	ok( 'phone: filter fits the screen', await page.evaluate( () => document.documentElement.scrollWidth <= window.innerWidth + 1 ) );
