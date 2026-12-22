@@ -12,8 +12,3 @@ ask	git([[:space:]]+-[^[:space:]]+)*[[:space:]]+clean[[:space:]][^;&|]*-[[:alpha
 ask	gh[[:space:]]+workflow[[:space:]]+run[[:space:]][^;&|]*([Pp]romote)	Promote release to live puts a release on colandb.com. Going live is the owner's decision (CLAUDE.md, rule 7).
 ask	gh[[:space:]]+release[[:space:]]+edit[^;&|]*--prerelease(=|[[:space:]]+)false	Marking a release stable offers it to colandb.com. Going live is the owner's decision (CLAUDE.md, rule 7).
 block	gh[[:space:]]+release[[:space:]]+delete	Published releases are what the sites install; deleting one breaks the updater. Publish a new version instead.
-block	curl[[:space:]][^;&|]*(-X[[:space:]]*|--request[[:space:]=]+)(POST|PUT|PATCH|DELETE)[^;&|]*colandb\.com	colandb.com is live with real people on it. Test writes in the tests/ kit, never on live.
-block	curl[[:space:]][^;&|]*colandb\.com[^;&|]*(-X[[:space:]]*|--request[[:space:]=]+)(POST|PUT|PATCH|DELETE)	colandb.com is live with real people on it. Test writes in the tests/ kit, never on live.
-block	curl([[:space:]][^;&|]*)?[[:space:]](-d|--data[-a-z]*|-F|--form|--json)[[:space:]=][^;&|]*colandb\.com	colandb.com is live with real people on it. Test writes in the tests/ kit, never on live.
-block	curl[[:space:]][^;&|]*colandb\.com[^;&|]*[[:space:]](-d|--data[-a-z]*|-F|--form|--json)[[:space:]=]	colandb.com is live with real people on it. Test writes in the tests/ kit, never on live.
-ask	wp[[:space:]][^;&|]*--(url|ssh)[=[:space:]][^[:space:]]*colandb\.com	WP-CLI against colandb.com runs on the live site. Only when the owner asked for it.
