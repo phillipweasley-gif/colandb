@@ -4,7 +4,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * "Next event" links for a Partner Organization or Titleholder (1.33.0).
+ * "Next event" links for an Organization or Titleholder (1.33.0).
  *
  *   /wp-admin/admin-post.php?action=cec_next_event&org=<term slug>
  *
@@ -130,7 +130,7 @@ class CEC_Next_Event {
 
 /**
  * Public helper for themes and page builders: the "next event" link for a
- * Partner Organization or Titleholder, by its slug.
+ * Organization or Titleholder, by its slug.
  */
 function cec_next_event_url( $org_slug ) {
 	return CEC_Next_Event::url( $org_slug );

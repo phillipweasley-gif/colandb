@@ -293,7 +293,7 @@ class CEC_Admin_Settings {
 				</table>
 
 				<h2><?php esc_html_e( 'Subscriptions', 'cec' ); ?></h2>
-				<p class="description"><?php esc_html_e( 'Create a page with [cec_subscribe] on it and paste its URL below. Visitors can subscribe by email to all events or to specific organizations or titleholders (pulled live from your Partner Organizations & Titleholders list), with a confirm step and an unsubscribe link on every notification.', 'cec' ); ?></p>
+				<p class="description"><?php esc_html_e( 'Create a page with [cec_subscribe] on it and paste its URL below. Visitors can subscribe by email to all events or to specific organizations or titleholders (pulled live from your Organizations & Titleholders list), with a confirm step and an unsubscribe link on every notification.', 'cec' ); ?></p>
 				<table class="form-table">
 					<tr>
 						<th><label for="cec_subscribe_page_url"><?php esc_html_e( 'Subscribe Page URL', 'cec' ); ?></label></th>
@@ -364,7 +364,7 @@ class CEC_Admin_Settings {
 
 			<h2><?php esc_html_e( 'Manage Lists', 'cec' ); ?></h2>
 			<p>
-				<a class="button" href="<?php echo esc_url( admin_url( 'edit-tags.php?taxonomy=cec_partner_org&post_type=cec_event' ) ); ?>"><?php esc_html_e( 'Partner Organizations & Titleholders', 'cec' ); ?></a>
+				<a class="button" href="<?php echo esc_url( admin_url( 'edit-tags.php?taxonomy=cec_partner_org&post_type=cec_event' ) ); ?>"><?php esc_html_e( 'Organizations & Titleholders', 'cec' ); ?></a>
 				<a class="button" href="<?php echo esc_url( admin_url( 'edit-tags.php?taxonomy=cec_venue&post_type=cec_event' ) ); ?>"><?php esc_html_e( 'Venues', 'cec' ); ?></a>
 				<a class="button" href="<?php echo esc_url( admin_url( 'edit-tags.php?taxonomy=cec_event_type&post_type=cec_event' ) ); ?>"><?php esc_html_e( 'Event Types', 'cec' ); ?></a>
 			</p>

@@ -99,7 +99,7 @@ class CEC_Submission_Form {
 
 			<?php if ( ! empty( $partner_orgs ) && ! is_wp_error( $partner_orgs ) ) : ?>
 			<div class="cec-field">
-				<label><?php esc_html_e( 'Partner Organizations & Titleholders', 'cec' ); ?></label>
+				<label><?php esc_html_e( 'Organizations & Titleholders', 'cec' ); ?></label>
 				<?php foreach ( $partner_orgs as $term ) : ?>
 					<label class="cec-checkbox"><input type="checkbox" name="cec_partner_org[]" value="<?php echo esc_attr( $term->term_id ); ?>"> <?php echo esc_html( $term->name ); ?></label>
 				<?php endforeach; ?>

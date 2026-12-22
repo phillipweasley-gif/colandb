@@ -6,6 +6,20 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 
 ---
 
+## 1.54.1
+
+**"Partner Organizations" wording removed** (owner, 2026-12-22: "We shouldn't reference partner orgs yet because we don't have any").
+
+Every visible label that called organizations "partners" now says **Organizations & Titleholders** (or "Organization or Titleholder"):
+
+- the heading on event pages (was "Partner Organizations & Titleholders");
+- the checklist label on Submit an Event, My Events, the guest edit link and the front-end dashboard, and the dashboard's tab (was "Partners & Titleholders");
+- wp-admin: the Events menu item and all screen titles for the list, the event editor box, the Settings page button and help text, and the plugin description.
+
+Not changed on purpose: the internal names (`cec_partner_org`, `[cec_partner_orgs]`, CSS classes), so nothing saved breaks, and the organization page web address (`/partner/<slug>/`), so existing links and search results keep working.
+
+Verified in the `tests/` kit: `php -l` on every changed file; an event page with an organization shows the heading "Organizations & Titleholders"; `org-e2e.sh` 147/147, `calendar-e2e.sh` 73/73, `org-hidden-e2e.sh` 22/22. Wording only, so `snap.php` was not needed (month view untouched).
+
 ## 1.54.0
 
 **Hidden organizations** (owner, 2026-12-14: "Remove all mention of the Columbus Leather Collective from the website along with logos and place any page or event into drafts and unpublished status without deleting the content").
