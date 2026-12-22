@@ -10,7 +10,7 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 
 **Phones open on a week view; cleaner shared links; centered arrows** (owner, 2026-12-22, with phone screenshots: "is there a way to show a weekly view on mobile by default then the option to switch to monthly? This could be hard to engage with on a mobile device for accessibility", and the calendar link shared from Instagram carrying `utm_…&fbclid=…`).
 
-Numbered 1.57.0 because 1.56.0 is taken by the open PR #108 (event page search titles). The two change different code. If this merges first, #108 has to move to a higher number (CI refuses a lower version) and merge both changelog entries.
+Builds on 1.56.0 (PR #108, event page search titles), merged into this branch; the two change different code.
 
 - **Week view on phones** (below 700px). The calendar now opens on one week, listed day by day (Sunday to Saturday, or Monday first if Events → Settings says so), with each event as a full card: title, time or dates, place. Today is marked. An event is listed once: on the day it starts, or on the week's first day ("day 3 of 4") when it started earlier, so a long weekend doesn't repeat on every row. Arrows move a week at a time and a "This week" button comes back. The Country / State / City filter applies to it.
 - **Week / Month switch** above it. Month shows the existing phone month grid, unchanged. The choice is kept in the visitor's own browser (localStorage, never sent anywhere), so someone who prefers the month gets it next time. Buttons are 44px tall, say which one is pressed (`aria-pressed`), and keyboard focus stays on the arrow pressed (or the week's title after "This week").
@@ -22,6 +22,19 @@ Numbered 1.57.0 because 1.56.0 is taken by the open PR #108 (event page search t
 Not in the plugin (done in the site settings the same day): the Community Events page's share preview is now a branded "COL&B Community Calendar" image and title (Yoast social fields; the Google title is unchanged), and on phones the sign-in box sits below the calendar instead of above it (Elementor: that box's mobile order set to "end").
 
 Verified in the `tests/` kit: `php -l` on every changed PHP file, `node --check` on the JS; new `tests/phone-week-e2e.sh` 48/48 (server: week start and Monday-first, range labels, bad dates, each event once and on the right day, AJAX next / mid-week / bad date / place filter / empty week / bad nonce, script in the head; Chromium as iPhone 13 and 1366px desktop: week first, switch, 44px targets, no sideways scroll, arrows centered within 1px on phone and desktop, next week and back with focus, city filter reloads the week, Month remembered after reload, desktop unchanged, `utm_`/`fbclid` removed while `page_id`, `cec_city` and `#cal` stay, no JS errors); `calendar-e2e.sh` 73/73; `locations-e2e.sh` 36/36 (its phone check now taps Month first); `week-link-e2e.sh` 21/21; `upcoming-e2e.sh` 14/15, the one failure is its own "no plugin warnings" line, which also fails on `main` (see 1.55.0). `snap.php` before/after: the only month-view differences are the two arrow buttons (SVG instead of `&larr;`/`&rarr;`) and the new week view and switch in the wrapper, all intended.
+
+## 1.56.0
+
+**Event pages easier to find in search** (owner, 2026-12-22: "I also need to optimize for SEO … on both the event pages, the website").
+
+Search Console showed event pages getting hundreds of impressions for searches like "folsom street fair 2027" and "kinkfest 2027" but very few clicks, and local searches like "bdsm columbus" barely reaching the site. A search result for an event said only "<Event> - Central Ohio Leather & Beyond": no date, no city.
+
+- **Titles with the date and city.** New `CEC_Seo` (`includes/class-cec-seo.php`) gives each event page the title "<Event> – Thu, Dec 24, 2026 · Columbus, OH | COL&B" (Yoast's organization alternate name, else the site name). A weekend reads "Jan 22–24, 2027"; across months "Jan 30 – Feb 1, 2027"; a night out that ends by 6 AM the next day counts as one day. The city is left out when the title already names it, and an online event says "Online". The share preview (og:title) matches. Without Yoast, WordPress's own title parts are used.
+- **Descriptions that start with when and where** for events with no short description: "Fri, Mar 12, 2027, 7 PM at Slammers Bar, Columbus, OH. <first words of the description>", cut at a word at 155 characters. An event's own short description is kept as written.
+- **Anything typed into Yoast's own SEO title or description box for an event wins**; this only replaces the automatic ones.
+- **Event data for Google** (`CEC_Event_Helper::event_schema()`): the venue is now a `PostalAddress` with street, city, state and country (country "USA"/"US" written as `US`) instead of the street line alone, so Google can tell which city an event is in. The full-size photo is listed first (Google prefers images at least 1200px wide), then the card size. With no host website typed in, the organizer links to the host's organization page on the site. `data()` now also returns `display_time_mode`.
+
+Verified in the `tests/` kit: `php -l` on every changed file; new `tests/event-seo-e2e.sh` 34/34, without Yoast and with Yoast SEO 29.1 (titles, descriptions, the JSON-LD address, images, organizer link, hand-typed Yoast boxes win, no plugin warnings); `calendar-e2e.sh` 73/73; `locations-e2e.sh` 31/36, the same 5 failures as on `main` without this change. Month view untouched, so `snap.php` was not needed.
 
 ## 1.55.0
 

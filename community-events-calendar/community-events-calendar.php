@@ -41,6 +41,7 @@ require_once CEC_DIR . 'includes/class-cec-my-events.php';
 require_once CEC_DIR . 'includes/class-cec-guest-edit.php';
 require_once CEC_DIR . 'includes/class-cec-dashboard-ajax.php';
 require_once CEC_DIR . 'includes/class-cec-templates.php';
+require_once CEC_DIR . 'includes/class-cec-seo.php';
 require_once CEC_DIR . 'includes/class-cec-feeds.php';
 require_once CEC_DIR . 'includes/class-cec-subscribers.php';
 require_once CEC_DIR . 'includes/class-cec-volunteers.php';
@@ -188,6 +189,7 @@ final class CEC_Plugin {
 		CEC_Intake_API::init();
 		CEC_Intake_REST::init();
 		CEC_Locations::init();
+		CEC_Seo::init();
 		add_action( 'updated_post_meta', array( 'CEC_RSVP', 'on_start_meta_updated' ), 10, 4 );
 
 		add_filter( 'query_vars', array( 'CEC_Ical', 'add_query_vars' ) );
