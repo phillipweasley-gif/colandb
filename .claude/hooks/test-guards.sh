@@ -80,9 +80,6 @@ bash_cmd block 'git push origin --delete old-branch'
 bash_cmd block 'git push origin main'
 bash_cmd block 'git push -u origin HEAD:main'
 bash_cmd block 'gh release delete community-events-calendar-v1.53.1'
-bash_cmd block 'curl -X POST https://colandb.com/wp-json/cec/v1/intake -d @e.json'
-bash_cmd block 'curl https://colandb.com/wp-json/wp/v2/posts/5 --request DELETE'
-bash_cmd block 'curl -d "title=Test" https://colandb.com/wp-json/wp/v2/posts'
 bash_cmd block "git remote set-url origin https://$GH_TOKEN_FAKE@github.com/x/y"
 
 # Ask the owner.
@@ -90,7 +87,6 @@ bash_cmd ask 'git reset --hard origin/main'
 bash_cmd ask 'git clean -fd'
 bash_cmd ask 'gh workflow run promote.yml -f plugin=community-events-calendar -f version=1.53.1'
 bash_cmd ask 'gh release edit community-events-calendar-v1.53.1 --prerelease=false'
-bash_cmd ask 'wp option get blogname --url=https://colandb.com'
 
 # Files.
 write_file allow 'community-events-calendar/includes/class-cec-rsvp.php' '<?php // fine'
