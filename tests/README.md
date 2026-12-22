@@ -39,6 +39,7 @@ bash tests/intake-rest-e2e.sh        # intake REST routes (CEC 1.50.0/1.51.0): a
 bash tests/locations-e2e.sh         # calendar Country / State / City filter and the day list beside the grid (CEC 1.49.0): addresses read in 25 real styles, filtered month on the page, by AJAX and from a shared link, the cache, and in real Chromium the dropdowns, arrows, Today, the URL and the wide / medium / phone layouts: 36 checks
 bash tests/upcoming-e2e.sh           # homepage upcoming strip shows only events in one state, Ohio by default (CEC 1.53.0): 15 checks
 bash tests/week-link-e2e.sh          # one-week links for the events list, ?cec_date_range=week-YYYY-MM-DD (CEC 1.55.0): edges, multi-day, label, AJAX, sort, past week, bad values, page load: 21 checks
+bash tests/event-seo-e2e.sh           # event page search titles, descriptions and Event data (CEC 1.56.0), with YOAST_ZIP=<wordpress-seo.zip> also under Yoast SEO: 34 checks
 bash tests/form-cache-e2e.sh         # form pages never cached (host CDN header copied by a test mu-plugin), expired nonces accepted when signed out, guest edit links: 36 checks
 ```
 
