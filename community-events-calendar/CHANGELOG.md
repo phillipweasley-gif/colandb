@@ -6,6 +6,20 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 
 ---
 
+## 1.58.0
+
+**Claude can add repeating events (weekly or monthly) to the calendar** (owner, 2026-12-23: "All six" steps of the plan to make colandb.com the go-to Ohio events resource, starting with the weekly and monthly nights bars already run: "Southbend does bear happy hour on Wednesdays and Toolbox does leather happy hour on Thursdays. Other bars also have weekly events like Cavans, Club 20, Club diversity").
+
+The intake routes Claude uses (`/cec/v1/intake/events`) could only make one-off events. A weekly night entered as separate events would have emailed subscribers once per date when published. The calendar's own series feature emails once for the whole series, so the intake routes now use it.
+
+- New fields on create and update: `cec_recurrence_rule` (`none`, `weekly`, `monthly_date`, `monthly_weekday`), `cec_recurrence_until` (the last date, needed with a rule), and for "3rd Friday"-style rules `cec_recurrence_ordinals` and `cec_recurrence_weekdays`. Same rules and same date-making code as the Submit an Event form and wp-admin.
+- Editing a pending series through intake without sending the rule now brings every date up to date with it (title, text, venue, organizations added later, photo). Sending `cec_recurrence_rule: none` removes the future dates.
+- The response shows the rule, the last date and how many dates were made.
+- Nothing else changes: intake events are still created pending, can only be changed while pending, and never publish themselves.
+- Code: new `CEC_Intake_Recurrence` (`includes/class-cec-intake-recurrence.php`); `CEC_Intake_API` calls it in validate, create, update and `event_fields()`.
+
+Verified in the `tests/` kit: `php -l` on every changed PHP file; new `tests/intake-repeat-e2e.sh` 26/26 (weekly series makes 12 more Wednesdays, pending; past-midnight end kept on each date; an organization set later through `/wp/v2` reaches all dates after an intake edit; publishing the series sends exactly one "New event" email for 13 dates and publishes every date; 3rd-Friday monthly dates; `none` removes dates; bad rules, missing or bad end dates, out-of-range weekdays refused; a published series can't be changed through intake; one-off events unchanged; no PHP warnings); `intake-rest-e2e.sh` 56/56; `telegram-intake-e2e.sh` 109/109; `recurrence-e2e.sh` 5/5; `series-e2e.sh` 12/13, the one failure ("four later dates ... 2nd Tuesday") also fails on `main` without this change.
+
 ## 1.57.0
 
 **Phones open on a week view; cleaner shared links; centered arrows** (owner, 2026-12-22, with phone screenshots: "is there a way to show a weekly view on mobile by default then the option to switch to monthly? This could be hard to engage with on a mobile device for accessibility", and the calendar link shared from Instagram carrying `utm_…&fbclid=…`).

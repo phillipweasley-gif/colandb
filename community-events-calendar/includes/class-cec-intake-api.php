@@ -70,7 +70,8 @@ class CEC_Intake_API {
 	 *                 Y-m-d\TH:i), cec_end, cec_excerpt, cec_description,
 	 *                 the TEXT_FIELDS and PHASE1A_FIELDS keys, event_type_ids
 	 *                 (int[]), source_url, notes (string[]), image_id (int),
-	 *                 author_id (int).
+	 *                 author_id (int), and (1.58.0) the repeat keys in
+	 *                 CEC_Intake_Recurrence::KEYS.
 	 * @return int|WP_Error The new pending event's ID.
 	 */
 	public static function create_event( $f ) {
@@ -113,6 +114,7 @@ class CEC_Intake_API {
 			set_post_thumbnail( $post_id, (int) $f['image_id'] );
 		}
 		self::set_venue( $post_id, $f );
+		CEC_Intake_Recurrence::apply( $post_id, $f );
 
 		// Belt and braces: whatever happened above (another plugin's hook,
 		// a future setting), an intake event leaves here unpublished.
@@ -173,6 +175,7 @@ class CEC_Intake_API {
 			self::set_notes( $post_id, $f['notes'] );
 		}
 		self::set_venue( $post_id, $f );
+		CEC_Intake_Recurrence::apply( $post_id, $f );
 		CEC_Audit_Log::log( $post_id, 'event_intake_updated' );
 		return true;
 	}
@@ -229,6 +232,7 @@ class CEC_Intake_API {
 		$out['parent_id']   = CEC_Recurrence::is_occurrence( $post_id ) ? (int) CEC_Recurrence::get_parent_id( $post_id ) : 0;
 		$out['edit_link']   = admin_url( 'post.php?post=' . $post_id . '&action=edit' );
 		$out['notes']       = (array) get_post_meta( $post_id, '_cec_intake_notes', true );
+		$out                = array_merge( $out, CEC_Intake_Recurrence::fields( $post_id ) );
 		return $out;
 	}
 
@@ -508,6 +512,10 @@ class CEC_Intake_API {
 
 	/** @return true|WP_Error */
 	private static function validate( $f, $creating ) {
+		$repeat = CEC_Intake_Recurrence::validate( $f );
+		if ( is_wp_error( $repeat ) ) {
+			return $repeat;
+		}
 		if ( $creating || isset( $f['cec_title'] ) ) {
 			$title = isset( $f['cec_title'] ) ? trim( sanitize_text_field( (string) $f['cec_title'] ) ) : '';
 			if ( '' === $title ) {
