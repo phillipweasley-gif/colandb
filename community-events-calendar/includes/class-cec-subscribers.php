@@ -279,6 +279,10 @@ class CEC_Subscribers {
 		if ( 'publish' !== $new_status || CEC_Recurrence::is_occurrence( $post->ID ) ) {
 			return;
 		}
+		// 1.61.0: published quietly (a correction or catch-up entry).
+		if ( CEC_Quiet_Publish::is_quiet( $post->ID ) ) {
+			return;
+		}
 		self::send_to_matches(
 			$post->ID,
 			sprintf( __( '[%s] New event: %s', 'cec' ), CEC_Event_Helper::site_name(), CEC_Event_Helper::plain_text( $post->post_title ) ),

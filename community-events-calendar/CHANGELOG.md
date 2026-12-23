@@ -8,7 +8,7 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 
 ## 1.62.0
 
-**FAQs on every organization and titleholder page, search titles with the next date, and an FAQ for the Organizations page** (owner, 2026-12-23, after Search Console showed the event-page FAQs and "bdsm groups near me" climbing: "let's add a FAQ to the Org's pages to increase traffic ... it seems like the dates and specifics are what's drawing people in"). Version 1.61.0 is the calendar-feed repeats change (PR #114); merge that first.
+**FAQs on every organization and titleholder page, search titles with the next date, and an FAQ for the Organizations page** (owner, 2026-12-23, after Search Console showed the event-page FAQs and "bdsm groups near me" climbing: "let's add a FAQ to the Org's pages to increase traffic ... it seems like the dates and specifics are what's drawing people in"). Builds on 1.61.0 (PR #114, publish without the email and feed repeats), merged into this branch; the two change different code.
 
 - **"Questions about <group>" on `/partner/<slug>/` (`CEC_Org_Faq`, `includes/class-cec-org-faq.php`).** Below the group's events. Answers are built from what the site already knows and update themselves as events are added: what the group is and where it's based (titleholders: their title, year and producer); its next event with date, time, place and price; what's coming up (up to 5, a repeating series once); its regular weekly or monthly nights in plain words ("every Wednesday", "the 3rd Friday of each month"); where it meets, with street addresses; how to join, from its public links only (never the private contact). A question with nothing true to say is left out; with no events it says so and points to the calendar. The same questions go into schema.org `FAQPage` JSON-LD in the page head.
 - **Extra questions per group.** A "Extra FAQ questions" box on the group's edit screen (`Q:` / `A:` lines; anything left out is listed on the screen after saving) and `faq` on `POST cec/v1/intake/orgs/<id>` (`[{"q":…,"a":…}]`, up to 10, refused with 400 when an entry has no answer or is too long). Plain text, escaped, links made clickable. Use only facts from the group's own pages.
@@ -18,6 +18,23 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 - **Error log:** nothing here runs in the background or can fail without someone seeing it; FAQ entries that are refused are reported where they're entered (the edit screen or the intake response), so no new log screen.
 
 How verified: php -l on every changed file. New `tests/org-faq-e2e.sh` on the real-WordPress kit, with and without Yoast SEO (current wordpress.org zip): 70/70 (questions, order and wording; next event with time, place and price; series listed once with "every Wednesday" and "the 3rd Friday of each month"; past, cancelled and draft events never shown; no-events and no-links groups; titleholder wording; JSON-LD matching the visible questions; extra questions through intake and wp-admin, refusals, escaping, clickable links, nonce; titles and descriptions; Yoast hand-typed title and description win; `[cec_orgs_faq]` by city, city-page links, hidden and out-of-state groups left out, `state=""`; no PHP warnings). Regression on the kit: event-seo-e2e 34/34 (with Yoast), org-e2e 147/147, org-hidden-e2e 22/22, intake-rest-e2e 56/56, regional-e2e 47/47. Screenshots checked at desktop and phone width. Month view untouched.
+## 1.61.0
+
+**Publish quietly, and calendar feeds now bring in repeating nights.**
+
+**Publish without the subscriber email** (owner, 2026-12-23, about 22 bar nights added as a correction: "Is there a way to publish them without people getting email notifications since this is a correction? … We need a way to do that").
+
+- New `CEC_Quiet_Publish` (`includes/class-cec-quiet-publish.php`): a "Subscriber email" box on the event edit screen, "Don't email subscribers when this is published", and the intake field `cec_announce` (false = quiet; `event_fields()` returns it). Stored as `_cec_no_announce`. `CEC_Subscribers::on_status_transition()` skips the "New event" email for such an event. The box is also read while the publishing click is being saved (WordPress changes the status before `save_post`), with its nonce checked. Everything else about publishing is unchanged; normal events still email.
+- Tested by new `tests/quiet-publish-e2e.sh`, 12/12: normal event emails; quiet event and quiet weekly series publish with no email; turning it back on emails; box ticked on the publishing click sends none and is saved; a forged box is ignored; no PHP warnings.
+
+**Calendar feeds now bring in repeating nights** (owner, 2026-12-23: "All six" steps of the plan to make colandb.com the go-to Ohio events resource; the first live check of QUICK's public Google Calendar in 1.59.0 found nothing because its nights are saved as repeating entries).
+
+- New `CEC_Ics_Rrule` (`includes/class-cec-ics-rrule.php`) turns a repeating calendar entry (RRULE) into its dates inside the feed's window: FREQ DAILY/WEEKLY/MONTHLY/YEARLY, INTERVAL, COUNT, UNTIL, BYDAY (with ordinals such as 2SU or -1FR), BYMONTHDAY, BYMONTH. Dates are stepped in the event's own time zone, so a 7 pm night stays 7 pm after the clock changes. At most 60 dates per entry per check. Rules it can't read (BYSETPOS, BYWEEKNO, hourly…) bring in only the first date, as before, and say so in the feed log.
+- Dates the host cancelled (EXDATE) are left out; a single date the host changed (a separate entry with RECURRENCE-ID) comes in once, at its new time, instead of the regular one.
+- `CEC_Ics_Import::parse_events()` now also returns `rrule`, `exdates` and `recurrence_id`. The dashboard's .ics import is unchanged (repeating entries still come in as their first date with the same note).
+- Each date still arrives as its own **pending** event, never published, deduplicated as in 1.59.0.
+
+How verified: php -l on every changed file. `tests/regional-e2e.sh` on the real-WordPress kit, 62/62 (15 new: weekly across the March clock change, EXDATE, every other week, COUNT, UNTIL, second Sunday, last Friday, monthly on the 31st, last day of month, yearly third Friday of January, refused rule, and a feed with a weekly night plus a cancelled and a changed date: pending only, no copies on a second check, no email). Also read QUICK's real public calendar through the new code in the kit (not saved): its 1st/2nd/3rd/4th-Thursday nights, first-Sunday and first-Monday entries came out on the right dates for the next 60 days.
 
 ## 1.60.0
 

@@ -60,6 +60,8 @@ require_once CEC_DIR . 'includes/class-cec-org-editor.php';
 require_once CEC_DIR . 'includes/class-cec-ics-import.php';
 require_once CEC_DIR . 'includes/class-cec-intake-api.php';
 require_once CEC_DIR . 'includes/class-cec-intake-recurrence.php';
+require_once CEC_DIR . 'includes/class-cec-ics-rrule.php';
+require_once CEC_DIR . 'includes/class-cec-quiet-publish.php';
 require_once CEC_DIR . 'includes/class-cec-feed-sources.php';
 require_once CEC_DIR . 'includes/class-cec-feed-sources-admin.php';
 require_once CEC_DIR . 'includes/class-cec-venue-guide.php';
@@ -207,6 +209,7 @@ final class CEC_Plugin {
 		CEC_Intake_API::init();
 		CEC_Intake_REST::init();
 		CEC_Feed_Sources::init();
+		CEC_Quiet_Publish::init();
 		CEC_Feed_Sources_Admin::init();
 		CEC_Venue_Guide::init();
 		CEC_Venue_Photos::init();
