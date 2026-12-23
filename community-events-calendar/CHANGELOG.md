@@ -6,6 +6,17 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 
 ---
 
+## 1.61.0
+
+**Calendar feeds now bring in repeating nights** (owner, 2026-12-23: "All six" steps of the plan to make colandb.com the go-to Ohio events resource; the first live check of QUICK's public Google Calendar in 1.59.0 found nothing because its nights are saved as repeating entries).
+
+- New `CEC_Ics_Rrule` (`includes/class-cec-ics-rrule.php`) turns a repeating calendar entry (RRULE) into its dates inside the feed's window: FREQ DAILY/WEEKLY/MONTHLY/YEARLY, INTERVAL, COUNT, UNTIL, BYDAY (with ordinals such as 2SU or -1FR), BYMONTHDAY, BYMONTH. Dates are stepped in the event's own time zone, so a 7 pm night stays 7 pm after the clock changes. At most 60 dates per entry per check. Rules it can't read (BYSETPOS, BYWEEKNO, hourly…) bring in only the first date, as before, and say so in the feed log.
+- Dates the host cancelled (EXDATE) are left out; a single date the host changed (a separate entry with RECURRENCE-ID) comes in once, at its new time, instead of the regular one.
+- `CEC_Ics_Import::parse_events()` now also returns `rrule`, `exdates` and `recurrence_id`. The dashboard's .ics import is unchanged (repeating entries still come in as their first date with the same note).
+- Each date still arrives as its own **pending** event, never published, deduplicated as in 1.59.0.
+
+How verified: php -l on every changed file. `tests/regional-e2e.sh` on the real-WordPress kit, 62/62 (15 new: weekly across the March clock change, EXDATE, every other week, COUNT, UNTIL, second Sunday, last Friday, monthly on the 31st, last day of month, yearly third Friday of January, refused rule, and a feed with a weekly night plus a cancelled and a changed date: pending only, no copies on a second check, no email). Also read QUICK's real public calendar through the new code in the kit (not saved): its 1st/2nd/3rd/4th-Thursday nights, first-Sunday and first-Monday entries came out on the right dates for the next 60 days.
+
 ## 1.59.0
 
 **Calendar feeds, a bar and venue guide, and city pages** (owner, 2026-12-23: COL&B should become the resource for local and regional events; "All six" steps of that plan. This release is steps 3, 5 and 6; step 1 was 1.58.0).

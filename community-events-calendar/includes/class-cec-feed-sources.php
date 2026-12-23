@@ -190,7 +190,7 @@ class CEC_Feed_Sources {
 
 		$now   = current_time( 'Y-m-d\TH:i' );
 		$until = gmdate( 'Y-m-d', strtotime( current_time( 'Y-m-d' ) . ' +' . (int) $feed['days'] . ' days' ) ) . 'T23:59';
-		foreach ( $parsed['events'] as $ev ) {
+		foreach ( self::expand( $feed, $parsed['events'], $now, $until ) as $ev ) {
 			$start = $ev['start']->format( 'Y-m-d\TH:i' );
 			if ( $start < $now || $start > $until ) {
 				continue;
@@ -210,6 +210,48 @@ class CEC_Feed_Sources {
 		self::finish( $feed, $res, '' );
 		self::log( 'info', $feed['label'], sprintf( 'Checked: %d added for review, %d updated, %d already there, %d look like events the calendar already has, %d errors.', $res['created'], $res['updated'], $res['skipped'], $res['duplicates'], $res['errors'] ) );
 		return $res;
+	}
+
+	/**
+	 * 1.61.0: a repeating entry (RRULE) becomes one event per date inside
+	 * the window, leaving out dates the host cancelled (EXDATE) or changed
+	 * (a separate entry with RECURRENCE-ID, which comes in on its own).
+	 */
+	private static function expand( $feed, $events, $now, $until ) {
+		$changed = array();
+		foreach ( $events as $ev ) {
+			if ( ! empty( $ev['recurrence_id'] ) ) {
+				$changed[ $ev['uid'] . '|' . $ev['recurrence_id'] ] = true;
+			}
+		}
+		$tz   = wp_timezone();
+		$from = new DateTime( str_replace( 'T', ' ', $now ), $tz );
+		$to   = new DateTime( str_replace( 'T', ' ', $until ), $tz );
+		$out  = array();
+		foreach ( $events as $ev ) {
+			if ( empty( $ev['rrule'] ) ) {
+				$out[] = $ev;
+				continue;
+			}
+			$dates = CEC_Ics_Rrule::occurrences( $ev, $from, $to );
+			if ( is_wp_error( $dates ) ) {
+				self::log( 'warning', $feed['label'], sprintf( '"%s": %s Only its first date was read.', $ev['title'], $dates->get_error_message() ) );
+				$out[] = $ev;
+				continue;
+			}
+			foreach ( $dates as $one ) {
+				if ( ! isset( $changed[ $one['uid'] . '|' . $one['start']->format( 'Y-m-d\TH:i' ) ] ) ) {
+					$out[] = $one;
+				}
+			}
+		}
+		usort(
+			$out,
+			static function ( $a, $b ) {
+				return $a['start'] <=> $b['start'];
+			}
+		);
+		return $out;
 	}
 
 	private static function finish( $feed, $res, $error ) {
@@ -255,7 +297,7 @@ class CEC_Feed_Sources {
 		$end   = $ev['end'] ? $ev['end']->format( 'Y-m-d\TH:i' ) : '';
 		$key   = $feed['id'] . '|' . ( '' !== $ev['uid'] ? $ev['uid'] : md5( strtolower( $ev['title'] ) . '|' . $start ) );
 		// A repeating feed event shares one UID: keep one row per date.
-		if ( ! empty( $ev['repeats'] ) || '' === $ev['uid'] ) {
+		if ( ! empty( $ev['repeats'] ) || ! empty( $ev['recurrence_id'] ) || '' === $ev['uid'] ) {
 			$key .= '|' . $start;
 		}
 		$key = substr( $key, 0, 250 );
