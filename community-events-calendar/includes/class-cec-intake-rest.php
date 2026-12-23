@@ -100,6 +100,22 @@ class CEC_Intake_REST {
 		);
 		register_rest_route(
 			self::NS,
+			'/intake/venues/(?P<id>\d+)',
+			array(
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( __CLASS__, 'get_venue' ),
+					'permission_callback' => $admin,
+				),
+				array(
+					'methods'             => 'POST',
+					'callback'            => array( __CLASS__, 'update_venue' ),
+					'permission_callback' => $admin,
+				),
+			)
+		);
+		register_rest_route(
+			self::NS,
 			'/intake/orgs/(?P<id>\d+)',
 			array(
 				array(
@@ -215,6 +231,33 @@ class CEC_Intake_REST {
 		}
 		unset( $p['contact'], $p['zip'] ); // Private: never sent out.
 		return $p;
+	}
+
+	/** 1.59.0: a venue's place and bar-guide fields. */
+	public static function get_venue( WP_REST_Request $r ) {
+		$v = CEC_Venue_Guide::venue( (int) $r['id'] );
+		return $v ? $v : new WP_Error( 'cec_intake_venue', __( 'That venue doesn\'t exist.', 'cec' ), array( 'status' => 404 ) );
+	}
+
+	/**
+	 * 1.59.0: name, address, city, region, country, map_url; and for the
+	 * bar guide listed, kind, summary, website, instagram, facebook.
+	 */
+	public static function update_venue( WP_REST_Request $r ) {
+		$id = (int) $r['id'];
+		if ( ! CEC_Venue_Guide::venue( $id ) ) {
+			return new WP_Error( 'cec_intake_venue', __( 'That venue doesn\'t exist.', 'cec' ), array( 'status' => 404 ) );
+		}
+		$f    = self::fields( $r );
+		$ok   = CEC_Intake_API::update_venue( $id, array_intersect_key( $f, array_flip( array( 'name', 'address', 'city', 'region', 'country', 'map_url' ) ) ) );
+		if ( is_wp_error( $ok ) ) {
+			return self::fail( $ok );
+		}
+		$ok = CEC_Venue_Guide::update( $id, array_intersect_key( $f, array_flip( array( 'listed', 'kind', 'summary', 'website', 'instagram', 'facebook' ) ) ) );
+		if ( is_wp_error( $ok ) ) {
+			return self::fail( $ok );
+		}
+		return CEC_Venue_Guide::venue( $id );
 	}
 
 	public static function get_org( WP_REST_Request $r ) {
