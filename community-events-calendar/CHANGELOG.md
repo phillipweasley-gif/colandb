@@ -6,6 +6,16 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 
 ---
 
+## 1.67.0
+
+**Event pages tell Google their questions, and stop naming COL&B as the organizer of events it only lists** (owner, 2026-12-23: "Claw would be the most important because it's a local event"; the CLAW 2027 page had questions on the page but no FAQ data for search, unlike the Columbus, bar guide and Organizations pages).
+
+- **FAQPage data on event pages.** When an event's own text has a "Frequently asked questions" / "FAQ" / "Common questions" section (the 44 national and international event pages: CLAW, IML, Folsom and the rest), the same questions and answers now also go into schema.org `FAQPage` JSON-LD in the page head. `CEC_Event_Faq::items()` reads the saved text with the exact rules the 1.65.0 accordion uses (questions are the `<h3>`s up to the next `<h2>`; a heading with no answer is skipped), so the data always matches what the page shows. Answers go in as plain text (links and lists keep their words). Nothing changes on events without questions. Reuses `CEC_Org_Faq::schema()`.
+- **No made-up organizer.** An event's Event data used to name this site (COL&B) as the organizer whenever no host was filled in, which told search engines COL&B runs CLAW, IML and the rest. Now the organizer is the host typed in, else the first linked organization, else left out (schema.org and Google don't require it).
+- **Error log:** nothing here runs in the background or can fail out of sight, so no new log screen.
+
+How verified: `php -l` on both changed files. `tests/event-seo-e2e.sh` (new checks: FAQPage on an event with questions, order, entities decoded, empty heading skipped, answers as plain text with list and link words, questions after the next `<h2>` left out, one block only, the rows still shown, none on an event without questions; no organizer without a host; a linked organization named as organizer): 24/24 without Yoast and 52/52 with Yoast SEO from wordpress.org (29.2; the site runs 28.8). Regression: `tests/faq-accordion-e2e.sh` 49/49. Month view not touched, so no `snap.php` comparison.
+
 ## 1.66.0
 
 **Mental health support page and a "Need support?" box on the city pages** (owner, 2026-12-23: "Should we have a mental health resources page for each community?"; one page with a section per city was agreed, as a draft to review before anything goes live). Built alongside 1.65.0 (merged first), so this is 1.66.0.

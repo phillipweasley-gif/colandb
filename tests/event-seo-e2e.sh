@@ -5,7 +5,8 @@
 # date and city in the title, a when-and-where description when there's no
 # short description, a PostalAddress with the venue's city and state, the
 # full-size image first, and the host's organization page as the organizer
-# link. Runs without Yoast SEO, then again with it if YOAST_ZIP points to a
+# link (1.56.0); FAQPage data from an event's questions and no organizer
+# claimed when there is no host (1.67.0). Runs without Yoast SEO, then again with it if YOAST_ZIP points to a
 # Yoast SEO zip (as on colandb.com), where a title or description typed into
 # Yoast's own box must win. Creates and deletes its own "ZZ Seo" events.
 # Usage: WPTEST=<folder from tests/setup.sh> [YOAST_ZIP=wordpress-seo.zip] bash tests/event-seo-e2e.sh
@@ -24,6 +25,8 @@ title(){ php -r 'preg_match("#<title>(.*?)</title>#s", file_get_contents($argv[1
 desc() { php -r 'preg_match("#<meta name=\"description\" content=\"([^\"]*)\"#", file_get_contents($argv[1]), $m); echo html_entity_decode($m[1] ?? "", ENT_QUOTES | ENT_HTML5, "UTF-8");' "$1"; }
 # The Event JSON-LD, or one value from it: jsonld <file> <php expression on $e>
 jsonld(){ php -r 'foreach (preg_match_all("#<script type=\"application/ld\+json\"[^>]*>(.*?)</script>#s", file_get_contents($argv[1]), $m) ? $m[1] : array() as $j) { $e = json_decode($j, true); if (($e["@type"] ?? "") === "Event") { echo eval("return " . $argv[2] . ";"); } }' "$1" "$2"; }
+# The FAQPage JSON-LD, or one value from it: faq <file> <php expression on $f>
+faq(){ php -r 'foreach (preg_match_all("#<script type=\"application/ld\+json\"[^>]*>(.*?)</script>#s", file_get_contents($argv[1]), $m) ? $m[1] : array() as $j) { $f = json_decode($j, true); if (($f["@type"] ?? "") === "FAQPage") { echo eval("return " . $argv[2] . ";"); } }' "$1" "$2"; }
 cleanup(){ ev 'foreach ( get_posts( array( "post_type" => "cec_event", "post_status" => "any", "posts_per_page" => -1, "fields" => "ids" ) ) as $i ) { if ( 0 === strpos( get_the_title( $i ), "ZZ Seo" ) ) { wp_delete_post( $i, true ); } } foreach ( array( "cec_venue" => array( "ZZ Seo Bar", "ZZ Seo Hall" ), "cec_partner_org" => array( "ZZ Seo Org" ) ) as $tax => $names ) { foreach ( $names as $n ) { $t = get_term_by( "name", $n, $tax ); if ( $t ) { wp_delete_term( $t->term_id, $tax ); } } }' >/dev/null; }
 # event <title> <start> <end or ""> [excerpt] [content]
 event(){
@@ -61,6 +64,9 @@ $W post term set $WKND cec_venue $HALL --by=id >/dev/null
 # Across months, and with the city already in its title.
 ACROSS=$(event "ZZ Seo Columbus Bash" 2027-01-30T18:00 2027-02-01T12:00 "")
 $W post term set $ACROSS cec_venue $BAR --by=id >/dev/null
+# A national weekend with an FAQ section in its text (block comments, entities, a list and a link in the answers, a heading with no answer).
+FAQ_HTML='<!-- wp:paragraph --><p>Intro.</p><!-- /wp:paragraph --><h2>Event details</h2><p>Details.</p><h2 class="x">Frequently asked questions</h2><p>Lead line.</p><!-- wp:heading {"level":3} --><h3>When is ZZ Seo Fest 2027?</h3><!-- /wp:heading --><p>July 29 &ndash; August 1, 2027, in Columbus.</p><h3>How much are tickets?</h3><p>From $259.</p><ul><li>On site: $309</li></ul><h3>Empty heading</h3><h3>Where do I &amp; my friends stay?</h3><p>At the <a href="https://example.com">host hotel</a>.</p><h2>Official links</h2><h3>Not a question</h3><p>Link list.</p>'
+FEST=$(event "ZZ Seo Fest 2027" 2027-07-29T00:00 2027-08-01T23:59 "Short." "$FAQ_HTML")
 # Online.
 ONLINE=$(event "ZZ Seo Web Class" 2027-04-02T19:30 2027-04-02T21:00 "")
 $W post meta update $ONLINE _cec_location_mode online >/dev/null
@@ -80,6 +86,16 @@ schema_checks() {
 	ok "start and end times unchanged" $([ "$(jsonld $T/night.html '$e["startDate"]."|".$e["endDate"]')" = "2027-03-12T19:00:00-05:00|2027-03-13T01:30:00-05:00" ] && echo 1 || echo 0) "$(jsonld $T/night.html '$e["startDate"]."|".$e["endDate"]')"
 	page $WKND wknd
 	ok "street only: address stays plain text" $([ "$(jsonld $T/wknd.html '$e["location"]["address"]')" = "1 Main St" ] && echo 1 || echo 0)
+	ok "no host and no organization: no organizer claimed (1.67.0)" $([ "$(jsonld $T/wknd.html 'array_key_exists("organizer", $e) ? "yes" : "no"')" = no ] && echo 1 || echo 0) "$(jsonld $T/wknd.html 'json_encode($e["organizer"] ?? null)')"
+	ok "linked organization named as organizer" $([ "$(jsonld $T/night.html '$e["organizer"]["name"]')" = "ZZ Seo Org" ] && echo 1 || echo 0)
+	page $FEST fest
+	ok "FAQPage data on an event with questions (1.67.0)" $([ "$(faq $T/fest.html 'count($f["mainEntity"])')" = 3 ] && echo 1 || echo 0) "$(faq $T/fest.html 'json_encode($f)')"
+	ok "...questions in order, entities decoded, empty heading left out" $([ "$(faq $T/fest.html 'implode("|", array_column($f["mainEntity"], "name"))')" = "When is ZZ Seo Fest 2027?|How much are tickets?|Where do I & my friends stay?" ] && echo 1 || echo 0) "$(faq $T/fest.html 'implode("|", array_column($f["mainEntity"], "name"))')"
+	ok "...answers plain text, list and link text kept" $([ "$(faq $T/fest.html '$f["mainEntity"][0]["acceptedAnswer"]["text"]."|".$f["mainEntity"][1]["acceptedAnswer"]["text"]."|".$f["mainEntity"][2]["acceptedAnswer"]["text"]')" = "July 29 – August 1, 2027, in Columbus.|From \$259. On site: \$309|At the host hotel." ] && echo 1 || echo 0) "$(faq $T/fest.html 'json_encode(array_column(array_column($f["mainEntity"], "acceptedAnswer"), "text"))')"
+	ok "...questions after the next h2 not included" $(lacks $T/fest.html '"name":"Not a question"')
+	ok "...one FAQPage block" $([ "$(grep -o '"@type":"FAQPage"' $T/fest.html | wc -l)" = 1 ] && echo 1 || echo 0)
+	ok "...page still shows the questions as rows" $(has $T/fest.html 'cec-faq-item')
+	ok "event without questions: no FAQPage" $(lacks $T/night.html 'FAQPage')
 	page $ONLINE online
 	ok "online event: VirtualLocation unchanged" $([ "$(jsonld $T/online.html '$e["location"]["@type"]')" = VirtualLocation ] && echo 1 || echo 0)
 }

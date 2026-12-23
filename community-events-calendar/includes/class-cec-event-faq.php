@@ -20,6 +20,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  * everything after it until the next <h3> is its answer. Text between the
  * section heading and the first question stays above the rows. A section
  * that already has <details> is left alone.
+ *
+ * 1.67.0: the same questions also go into schema.org FAQPage JSON-LD in the
+ * page head (output_schema), so search and answer engines read them as
+ * questions, as they already do on the city, bar guide and group pages.
+ * Built from the saved text with the same section rules, so the markup always
+ * matches what the page shows.
  */
 class CEC_Event_Faq {
 
@@ -28,6 +34,65 @@ class CEC_Event_Faq {
 	public static function init() {
 		add_filter( 'the_content', array( __CLASS__, 'filter' ), 20 );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
+		add_action( 'wp_head', array( __CLASS__, 'output_schema' ), 31 );
+	}
+
+	/**
+	 * The questions in an event's text, for FAQPage data.
+	 *
+	 * @param string $html Event text (saved or rendered).
+	 * @return array[] Each: 'q' and 'text', both plain text. Empty when the
+	 *                 text has no questions section.
+	 */
+	public static function items( $html ) {
+		$html = (string) $html;
+		if ( ! preg_match( self::HEADING, $html, $m, PREG_OFFSET_CAPTURE ) ) {
+			return array();
+		}
+		$start = $m[0][1] + strlen( $m[0][0] );
+		$next  = preg_match( '#<h2\b#i', $html, $n, PREG_OFFSET_CAPTURE, $start ) ? $n[0][1] : strlen( $html );
+		$parts = preg_split( '#(?=<h3\b)#i', substr( $html, $start, $next - $start ) );
+		array_shift( $parts );
+		$items = array();
+		foreach ( $parts as $part ) {
+			if ( ! preg_match( '#^<h3\b[^>]*>(.*?)</h3>(.*)$#is', $part, $q ) ) {
+				continue;
+			}
+			$question = self::plain( $q[1] );
+			$answer   = self::plain( $q[2] );
+			if ( '' === $question || '' === $answer ) {
+				continue; // A heading with no answer isn't a question.
+			}
+			$items[] = array(
+				'q'    => $question,
+				'text' => $answer,
+			);
+		}
+		return $items;
+	}
+
+	/** HTML as one line of plain text: tags and block comments gone, entities decoded. */
+	private static function plain( $html ) {
+		$html = preg_replace( '#<!--.*?-->#s', '', (string) $html );
+		$html = preg_replace( '#</(p|li|div|ul|ol|h[1-6])>|<br\s*/?>#i', '$0 ', $html );
+		$text = html_entity_decode( wp_strip_all_tags( $html ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		return trim( preg_replace( '/\s+/u', ' ', $text ) );
+	}
+
+	/** FAQPage JSON-LD in the head of an event page that has questions. */
+	public static function output_schema() {
+		if ( ! is_singular( 'cec_event' ) ) {
+			return;
+		}
+		$post = get_queried_object();
+		if ( ! $post instanceof WP_Post || post_password_required( $post ) ) {
+			return;
+		}
+		$items = self::items( $post->post_content );
+		if ( ! $items ) {
+			return;
+		}
+		echo '<script type="application/ld+json">' . wp_json_encode( CEC_Org_Faq::schema( $items ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG ) . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 
 	/** Loads the accordion styles on an event page that has questions. */

@@ -617,17 +617,25 @@ class CEC_Event_Helper {
 			);
 		}
 
-		$organizer_name = $data['host_org_name'] ? $data['host_org_name'] : self::site_name();
-		$schema['organizer'] = array(
-			'@type' => 'Organization',
-			'name'  => $organizer_name,
-		);
-		if ( $data['host_org_url'] ) {
-			$schema['organizer']['url'] = $data['host_org_url'];
-		} elseif ( ! empty( $data['partners'][0]['link'] ) && ! is_wp_error( $data['partners'][0]['link'] ) ) {
-			// No website typed in for the host: point to its organization
-			// page on this site instead.
-			$schema['organizer']['url'] = $data['partners'][0]['link'];
+		// The organizer is the host typed in, else the first linked
+		// organization. With neither, say nothing (1.67.0): naming this site
+		// told search engines COL&B runs events it only lists (CLAW, IML…).
+		$organizer_name = $data['host_org_name'];
+		if ( ! $organizer_name && ! empty( $data['partners'][0]['name'] ) ) {
+			$organizer_name = self::plain_text( $data['partners'][0]['name'] );
+		}
+		if ( $organizer_name ) {
+			$schema['organizer'] = array(
+				'@type' => 'Organization',
+				'name'  => $organizer_name,
+			);
+			if ( $data['host_org_url'] ) {
+				$schema['organizer']['url'] = $data['host_org_url'];
+			} elseif ( ! empty( $data['partners'][0]['link'] ) && ! is_wp_error( $data['partners'][0]['link'] ) ) {
+				// No website typed in for the host: point to its organization
+				// page on this site instead.
+				$schema['organizer']['url'] = $data['partners'][0]['link'];
+			}
 		}
 
 		$sold_out = $data['rsvp_capacity'] > 0 && $data['rsvp_taken'] >= $data['rsvp_capacity'];
