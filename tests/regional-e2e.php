@@ -132,8 +132,10 @@ update_post_meta( $root, '_cec_recurrence_rule', 'weekly' ); update_post_meta( $
 CEC_Recurrence::update_series( $root );
 $c = do_shortcode( '[cec_city_page city="Akron" region="OH"]' );
 $check( 'Akron page lists Akron events', false !== strpos( $c, 'RG Bear Night' ) && false !== strpos( $c, 'RG Weekly Karaoke' ) );
-$check( 'other cities and online events left out', false === strpos( $c, 'RG Dayton Drag' ) && false === strpos( $c, 'RG Akron Online' ) );
+// 1.64.0: the bars' detail cards list each bar's own next events, so
+// check the city's event list (everything before the calendar link).
 $list = substr( $c, 0, (int) strpos( $c, 'cec-city-more' ) );
+$check( 'other cities and online events left out', false === strpos( $c, 'RG Dayton Drag' ) && false === strpos( $list, 'RG Akron Online' ) );
 $check( 'weekly series listed once, marked Repeats', 1 === substr_count( $list, 'RG Weekly Karaoke' ) && false !== strpos( $list, 'Repeats' ) );
 $check( 'link to the calendar filtered to the city', false !== strpos( $c, 'cec_city=Akron' ) && false !== strpos( $c, 'cec_region=Ohio' ) );
 $check( 'city\'s bars from the guide', false !== strpos( $c, 'Bars and places in Akron' ) && false !== strpos( $c, 'RG Tavern' ) && false === strpos( $c, 'RG Lounge' ) );

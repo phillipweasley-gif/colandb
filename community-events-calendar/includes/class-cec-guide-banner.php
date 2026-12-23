@@ -28,6 +28,8 @@ class CEC_Guide_Banner {
 	/**
 	 * @param array $venues CEC_Venue_Guide::listed() rows.
 	 * @param array $atts   Shortcode attributes (eyebrow, title, calendar_url).
+	 *                      1.64.0: optional all_label, the text of the
+	 *                      button under the cards (links to calendar_url).
 	 */
 	public static function render( $venues, $atts ) {
 		wp_enqueue_script( 'cec-guide', CEC_URL . 'assets/js/guide.js', array(), CEC_VERSION, true );
@@ -82,7 +84,7 @@ class CEC_Guide_Banner {
 		$out .= '</div>';
 
 		$out .= '<div class="cec-gb-panel" aria-live="polite">' . $details . '</div>';
-		$out .= '<p class="cec-gb-all"><a class="cec-gb-btn" href="' . esc_url( $atts['calendar_url'] ) . '">' . esc_html__( 'See every event on the calendar', 'cec' ) . '</a></p>';
+		$out .= '<p class="cec-gb-all"><a class="cec-gb-btn" href="' . esc_url( $atts['calendar_url'] ) . '">' . esc_html( ! empty( $atts['all_label'] ) ? $atts['all_label'] : __( 'See every event on the calendar', 'cec' ) ) . '</a></p>';
 		// 1.62.0: the whole list as schema.org data for search and answer engines.
 		$out .= CEC_Guide_Schema::tag( CEC_Guide_Schema::item_list( $venues, wp_strip_all_tags( (string) $atts['title'] ), $events ) );
 		return $out . '</section>';

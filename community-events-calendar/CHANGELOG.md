@@ -6,6 +6,23 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 
 ---
 
+## 1.64.0
+
+**City pages in the bar guide's style** (owner, 2026-12-23, about https://colandb.com/columbus-lgbtq-events/: "You need to redesign this page to have a better aesthetic and be more in line with the rest of the website ... The new Bar page is more the aesthetic we should have"). The six city pages (Columbus, Cincinnati, Cleveland, Dayton, Akron, Toledo) all use `[cec_city_page]`, so all six change together.
+
+- **Header.** COL&B colour panel with an eyebrow ("queer, leather & kink nights in Columbus"), a big "Columbus LGBTQ+ events" heading (an H1: the theme shows no page title, which the SEO notes list as still open), the intro line with "Add your event", how many events and bars are coming up, and "Open the calendar" / "Add your event" buttons. New attributes `title`, `eyebrow`, `intro` ("no" = none), `heading_tag` (h1 default, or h2), `submit_url` (blank hides the add links).
+- **Events by day.** A date tile per day (weekday, big pink day number, month) and a card per event: its picture, else the bar's outside photo from the guide, else a COL&B panel; time, name, place, price when known and a "Repeats" tag for weekly and monthly nights. Two cards a row on a computer, one on a phone.
+- **Quick filters.** All, This weekend, Next 7 days, Regular nights, in the bar guide's button style. Worked out in the visitor's browser from each day's date, so a cached page never filters by an old "today". Without JavaScript the buttons stay hidden and every event shows.
+- **Bars.** The city's places as the bar guide's scrolling photo cards with the details card (one city, so no city buttons), and a button to the whole Ohio bar guide. The list layout and its second ItemList are gone from city pages, so the page carries one ItemList.
+- **COL&B call to action** (`[cec_guide_cta]`) at the foot; `cta="no"` hides it.
+- **The page's own FAQ block** (`<section class="colb-city-faq">`, on the Columbus page since 2026-12-23) is restyled to match: centred heading, lime questions, dividers. Its text and FAQPage data are untouched.
+- Separation: `CEC_City_Pages` still works out what to show; the new `CEC_City_Page_View` (`includes/class-cec-city-page-view.php`) draws it; `assets/css/city.css` and `assets/js/city.js` are new. `CEC_Guide_Banner` takes an optional `all_label` for its button text (default unchanged).
+- **Error log:** nothing here runs in the background or can fail out of sight, so no new log screen.
+
+After release, each city page's own intro paragraph (above the shortcode) repeats the new header's line, so it is removed from the six pages in wp-admin.
+
+How verified: `php -l` on every changed PHP file, `node --check` on the script. New `tests/city-page-e2e.sh` on the real-WordPress kit: 49/49 (H1, eyebrow, intro and its link, counts, buttons, attributes changed and refused; events of that city only, grouped by day in order, two on one day share a group, times with end time, event picture / bar photo / COL&B panel, escaping, price, weekly series once with Repeats; filters hidden until the script runs; photo cards with no city buttons, bar guide button, one ItemList, call to action on and off, `guide="no"`; empty city; CSS and script loaded; and in real Chromium the four filters, pressed state, empty days hidden, the "nothing in that range" line, width on a computer, two cards a row, FAQ block styled, phone width with no sideways scroll; no script errors; no PHP warnings). Regression: `regional-e2e.sh` 62/62 (its "online events left out" check now looks at the event list, since a bar's details card lists that bar's own events), `guide-banner-e2e.sh` 82/82 (its "city page lists its bars as a list" check now expects the photo cards), `guide-seo-e2e.sh` 31/31. Also previewed with a copy of the live Columbus page's 25 events, 10 bars and FAQ at computer and phone width. Month view untouched, so no `snap.php` comparison.
+
 ## 1.63.1
 
 **Organizations page FAQ: groups with no city no longer show as "Elsewhere"** (found checking 1.62.0 on the live site: Ohio Petplay Alliance has a state but no city, so `[cec_orgs_faq]` said "COL&B lists … in Columbus, Cleveland, Cincinnati and Elsewhere" and asked "What … groups are in Elsewhere?").

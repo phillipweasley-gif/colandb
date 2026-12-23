@@ -1,0 +1,83 @@
+/*
+ * City pages (1.64.0): the quick filters over the day list
+ * (All, This weekend, Next 7 days, Regular nights). Worked out from each
+ * day's data-date in the visitor's own browser, so a cached page never
+ * filters by a stale "today". Without this script the buttons stay hidden
+ * and every event shows.
+ */
+(function () {
+	'use strict';
+
+	function ymd(d) {
+		var m = d.getMonth() + 1, day = d.getDate();
+		return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+	}
+	function addDays(d, n) {
+		var c = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+		c.setDate(c.getDate() + n);
+		return c;
+	}
+
+	/* [from, to] as YYYY-MM-DD for a filter, or null for "all". */
+	function range(filter) {
+		var today = new Date();
+		if ('week' === filter) {
+			return [ymd(today), ymd(addDays(today, 6))];
+		}
+		if ('weekend' === filter) {
+			var dow = today.getDay(); /* 0 Sun .. 6 Sat */
+			if (0 === dow) {
+				return [ymd(today), ymd(today)];
+			}
+			var fri = addDays(today, 5 - dow); /* this week's Friday */
+			var from = dow >= 5 ? today : fri;
+			return [ymd(from), ymd(addDays(fri, 2))];
+		}
+		return null;
+	}
+
+	function setup(root) {
+		var bar = root.querySelector('.cec-city-filters');
+		if (!bar) { return; }
+		var buttons = bar.querySelectorAll('.cec-city-filter');
+		var days = root.querySelectorAll('.cec-city-day');
+		var none = root.querySelector('.cec-city-filter-none');
+
+		function apply(filter) {
+			var r = range(filter);
+			var shown = 0;
+			Array.prototype.forEach.call(days, function (day) {
+				var date = day.getAttribute('data-date') || '';
+				var dayOk = !r || (date >= r[0] && date <= r[1]);
+				var any = false;
+				Array.prototype.forEach.call(day.querySelectorAll('.cec-city-event'), function (ev) {
+					var ok = dayOk && ('repeats' !== filter || '1' === ev.getAttribute('data-repeats'));
+					ev.hidden = !ok;
+					any = any || ok;
+				});
+				day.hidden = !any;
+				shown += any ? 1 : 0;
+			});
+			if (none) { none.hidden = shown > 0; }
+		}
+
+		Array.prototype.forEach.call(buttons, function (btn) {
+			btn.addEventListener('click', function () {
+				Array.prototype.forEach.call(buttons, function (b) {
+					b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+				});
+				apply(btn.getAttribute('data-filter') || '');
+			});
+		});
+		bar.hidden = false;
+	}
+
+	function init() {
+		Array.prototype.forEach.call(document.querySelectorAll('[data-cec-city]'), setup);
+	}
+	if ('loading' === document.readyState) {
+		document.addEventListener('DOMContentLoaded', init);
+	} else {
+		init();
+	}
+}());
