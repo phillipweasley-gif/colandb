@@ -115,6 +115,10 @@ class CEC_Intake_API {
 		}
 		self::set_venue( $post_id, $f );
 		CEC_Intake_Recurrence::apply( $post_id, $f );
+		if ( array_key_exists( 'cec_announce', $f ) ) {
+			// 1.61.0: false = publish without the subscriber email.
+			CEC_Quiet_Publish::set( $post_id, ! rest_sanitize_boolean( $f['cec_announce'] ) );
+		}
 
 		// Belt and braces: whatever happened above (another plugin's hook,
 		// a future setting), an intake event leaves here unpublished.
@@ -176,6 +180,10 @@ class CEC_Intake_API {
 		}
 		self::set_venue( $post_id, $f );
 		CEC_Intake_Recurrence::apply( $post_id, $f );
+		if ( array_key_exists( 'cec_announce', $f ) ) {
+			// 1.61.0: false = publish without the subscriber email.
+			CEC_Quiet_Publish::set( $post_id, ! rest_sanitize_boolean( $f['cec_announce'] ) );
+		}
 		CEC_Audit_Log::log( $post_id, 'event_intake_updated' );
 		return true;
 	}
@@ -233,6 +241,7 @@ class CEC_Intake_API {
 		$out['edit_link']   = admin_url( 'post.php?post=' . $post_id . '&action=edit' );
 		$out['notes']       = (array) get_post_meta( $post_id, '_cec_intake_notes', true );
 		$out                = array_merge( $out, CEC_Intake_Recurrence::fields( $post_id ) );
+		$out['cec_announce'] = ! CEC_Quiet_Publish::is_quiet( $post_id );
 		return $out;
 	}
 

@@ -8,6 +8,13 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 
 ## 1.61.0
 
+**Publish quietly, and calendar feeds now bring in repeating nights.**
+
+**Publish without the subscriber email** (owner, 2026-12-23, about 22 bar nights added as a correction: "Is there a way to publish them without people getting email notifications since this is a correction? … We need a way to do that").
+
+- New `CEC_Quiet_Publish` (`includes/class-cec-quiet-publish.php`): a "Subscriber email" box on the event edit screen, "Don't email subscribers when this is published", and the intake field `cec_announce` (false = quiet; `event_fields()` returns it). Stored as `_cec_no_announce`. `CEC_Subscribers::on_status_transition()` skips the "New event" email for such an event. The box is also read while the publishing click is being saved (WordPress changes the status before `save_post`), with its nonce checked. Everything else about publishing is unchanged; normal events still email.
+- Tested by new `tests/quiet-publish-e2e.sh`, 12/12: normal event emails; quiet event and quiet weekly series publish with no email; turning it back on emails; box ticked on the publishing click sends none and is saved; a forged box is ignored; no PHP warnings.
+
 **Calendar feeds now bring in repeating nights** (owner, 2026-12-23: "All six" steps of the plan to make colandb.com the go-to Ohio events resource; the first live check of QUICK's public Google Calendar in 1.59.0 found nothing because its nights are saved as repeating entries).
 
 - New `CEC_Ics_Rrule` (`includes/class-cec-ics-rrule.php`) turns a repeating calendar entry (RRULE) into its dates inside the feed's window: FREQ DAILY/WEEKLY/MONTHLY/YEARLY, INTERVAL, COUNT, UNTIL, BYDAY (with ordinals such as 2SU or -1FR), BYMONTHDAY, BYMONTH. Dates are stepped in the event's own time zone, so a 7 pm night stays 7 pm after the clock changes. At most 60 dates per entry per check. Rules it can't read (BYSETPOS, BYWEEKNO, hourly…) bring in only the first date, as before, and say so in the feed log.
