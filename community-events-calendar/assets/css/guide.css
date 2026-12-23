@@ -166,15 +166,7 @@
 /* 1.63.0: bar guide questions and answers, venue page header. */
 .cec-faq { max-width: 900px; margin: 3em auto; }
 .cec-faq-title { font-family: Montserrat, Inter, system-ui, sans-serif; font-weight: 800; color: #F5F4F7; font-size: clamp(1.5rem, 3vw, 2.1rem); margin: 0 0 18px; }
-.cec-faq-item { border-top: 1px solid rgba(245, 244, 247, .14); }
-.cec-faq-item:last-of-type { border-bottom: 1px solid rgba(245, 244, 247, .14); }
-.cec-faq-item > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; }
-.cec-faq-item > summary::-webkit-details-marker { display: none; }
-.cec-faq-item > summary::after { content: ""; flex: none; width: 10px; height: 10px; margin-right: 6px; border-right: 2px solid #FF50D7; border-bottom: 2px solid #FF50D7; transform: rotate(45deg); transition: transform .2s ease; }
-.cec-faq-item[open] > summary::after { transform: rotate(-135deg); }
-.cec-faq-item > summary:focus-visible { outline: 3px solid #E1F577; outline-offset: 4px; border-radius: 4px; }
-.cec-faq-q { font-size: 1.1rem; margin: 0; color: #E1F577; }
-.cec-faq-a { margin: 0 0 18px; }
+/* 1.65.0: the question rows (.cec-faq-item) are styled in faq.css, shared with every FAQ on the site. */
 .cec-venue-head { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 24px; align-items: start; margin: 16px 0 8px; text-align: left; }
 .cec-venue-head-img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
 .cec-venue-head-body p { margin: 0 0 8px; }
