@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Community Events Calendar
  * Description: Member and admin-managed community events calendar with submissions, approval workflow, organizations & titleholders, recurring events, postponed/cancelled status, RSS/email subscriptions, volunteer inquiries, RSVP, and Elementor widgets. Shortcodes: [cec_calendar] month view, [cec_submit_org] organization/titleholder listing form, [cec_partner_orgs kind="organization|titleholder" limit="6" shuffle="yes" more="/organizations/"] listed groups grid, [cec_events view="grid|list"] filterable grid/list, [cec_upcoming count="8"] scrolling upcoming events, [cec_submit_event] front-end submission form, [cec_admin_dashboard] front-end approval dashboard for delegated Calendar Managers, [cec_my_events] lets a submitter manage their own events, [cec_login]/[cec_register] styled account forms, [cec_manage_submission] guest email-link editing, [cec_subscribe] email subscriptions to all events or specific organizations, [cec_volunteer_form] volunteer inquiry form. Full docs on the Events > Settings page.
- * Version: 1.59.0
+ * Version: 1.60.0
  * Author: RA Marketing
  * Text Domain: cec
  */
@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'CEC_VERSION', '1.59.0' );
+define( 'CEC_VERSION', '1.60.0' );
 define( 'CEC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CEC_URL', plugin_dir_url( __FILE__ ) );
 define( 'CEC_TABLE_RSVP', 'cec_rsvps' );
@@ -59,6 +59,12 @@ require_once CEC_DIR . 'includes/class-cec-intake-recurrence.php';
 require_once CEC_DIR . 'includes/class-cec-feed-sources.php';
 require_once CEC_DIR . 'includes/class-cec-feed-sources-admin.php';
 require_once CEC_DIR . 'includes/class-cec-venue-guide.php';
+require_once CEC_DIR . 'includes/class-cec-guide-log.php';
+require_once CEC_DIR . 'includes/class-cec-venue-photos.php';
+require_once CEC_DIR . 'includes/class-cec-guide-banner.php';
+require_once CEC_DIR . 'includes/class-cec-guide-cta.php';
+require_once CEC_DIR . 'includes/class-cec-venue-reviews.php';
+require_once CEC_DIR . 'includes/class-cec-guide-admin.php';
 require_once CEC_DIR . 'includes/class-cec-city-pages.php';
 require_once CEC_DIR . 'includes/class-cec-intake-rest.php';
 require_once CEC_DIR . 'includes/class-cec-fundraisers.php';
@@ -196,6 +202,10 @@ final class CEC_Plugin {
 		CEC_Feed_Sources::init();
 		CEC_Feed_Sources_Admin::init();
 		CEC_Venue_Guide::init();
+		CEC_Venue_Photos::init();
+		CEC_Guide_Cta::init();
+		CEC_Venue_Reviews::init();
+		CEC_Guide_Admin::init();
 		CEC_City_Pages::init();
 		CEC_Locations::init();
 		CEC_Seo::init();

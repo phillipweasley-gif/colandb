@@ -109,12 +109,12 @@ CEC_Venue_Guide::update( $v4, array( 'listed' => true ) );
 $ev = wp_insert_post( array( 'post_type' => 'cec_event', 'post_status' => 'publish', 'post_title' => 'RG Bear Night', 'post_content' => 'x' ) );
 update_post_meta( $ev, '_cec_start', gmdate( 'Y-m-d', strtotime( current_time( 'Y-m-d' ) . ' +4 days' ) ) . 'T21:00' );
 wp_set_object_terms( $ev, array( $v1 ), 'cec_venue' );
-$g = do_shortcode( '[cec_venue_guide]' );
+$g = do_shortcode( '[cec_venue_guide layout="list"]' );
 $check( 'Ohio places listed, grouped by city (Akron before Dayton)', false !== strpos( $g, 'RG Tavern' ) && false !== strpos( $g, 'RG Lounge' ) && strpos( $g, '>Akron<' ) < strpos( $g, '>Dayton<' ) );
 $check( 'unlisted and out-of-state places left out', false === strpos( $g, 'RG Hidden' ) && false === strpos( $g, 'RG Detroit Bar' ) );
 $check( 'kind, address, description (tags stripped) and links shown', false !== strpos( $g, 'Bar</span>' ) && false !== strpos( $g, '1 Main St, Akron' ) && false !== strpos( $g, 'Neighborhood bar with drag.' ) && false !== strpos( $g, 'https://instagram.com/rg' ) );
 $check( 'next event at the place shown', false !== strpos( $g, 'RG Bear Night' ) );
-$check( 'region="" lists every state', false !== strpos( do_shortcode( '[cec_venue_guide region=""]' ), 'RG Detroit Bar' ) );
+$check( 'region="" lists every state', false !== strpos( do_shortcode( '[cec_venue_guide region="" layout="list"]' ), 'RG Detroit Bar' ) );
 $check( 'guide CSS enqueued', wp_style_is( 'cec-guide', 'enqueued' ) );
 
 echo "== City pages\n";

@@ -19,7 +19,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Shortcode attributes: region (state, default "OH"; blank = everywhere),
  * city (only that city, used by the city pages), heading ("yes"/"no":
- * show a heading per city).
+ * show a heading per city), layout ("banner" or "list"; 1.60.0).
+ *
+ * 1.60.0: with no city the guide shows as a banner (CEC_Guide_Banner):
+ * city buttons over a side-scrolling row of photo cards, and a details
+ * card per place. The city pages keep the plain list (layout="list").
+ * Photos come from CEC_Venue_Photos.
  */
 class CEC_Venue_Guide {
 
@@ -70,6 +75,7 @@ class CEC_Venue_Guide {
 			'country'  => $m( 'cec_country' ),
 			'map_url'  => $m( 'cec_url' ),
 			'links'    => array(),
+			'photos'   => CEC_Venue_Photos::data( $term->term_id ),
 		);
 		foreach ( self::LINKS as $k ) {
 			$out['links'][ $k ] = $m( 'cec_guide_' . $k );
@@ -159,6 +165,60 @@ class CEC_Venue_Guide {
 			)
 		);
 		return $q ? $q[0] : null;
+	}
+
+	/**
+	 * 1.60.0: the next published events at a venue, one per series (a
+	 * repeating night shows once, at its next date, with 'repeats' true).
+	 *
+	 * @return array[] CEC_Event_Helper::data() rows plus 'repeats'.
+	 */
+	public static function upcoming( $term_id, $count = 4 ) {
+		$posts = get_posts(
+			array(
+				'post_type'      => 'cec_event',
+				'post_status'    => 'publish',
+				'posts_per_page' => 60,
+				'meta_key'       => '_cec_start', // phpcs:ignore WordPress.DB.SlowDBQuery
+				'orderby'        => 'meta_value',
+				'order'          => 'ASC',
+				'no_found_rows'  => true,
+				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery
+					array(
+						'key'     => '_cec_start',
+						'value'   => current_time( 'Y-m-d\TH:i' ),
+						'compare' => '>=',
+					),
+				),
+				'tax_query'      => array( // phpcs:ignore WordPress.DB.SlowDBQuery
+					array(
+						'taxonomy' => 'cec_venue',
+						'terms'    => (int) $term_id,
+					),
+				),
+			)
+		);
+		$seen = array();
+		$out  = array();
+		foreach ( $posts as $p ) {
+			$occ    = CEC_Recurrence::is_occurrence( $p->ID );
+			$series = $occ ? CEC_Recurrence::get_parent_id( $p->ID ) : $p->ID;
+			if ( isset( $seen[ $series ] ) ) {
+				$out[ $seen[ $series ] ]['repeats'] = true;
+				continue;
+			}
+			$data = CEC_Event_Helper::data( $p->ID );
+			if ( 'cancelled' === $data['event_status'] ) {
+				continue;
+			}
+			$data['repeats'] = $occ || ! empty( $data['is_recurring_root'] );
+			$seen[ $series ] = count( $out );
+			$out[]           = $data;
+			if ( count( $out ) >= $count ) {
+				break;
+			}
+		}
+		return $out;
 	}
 
 	/* ------------------------------------------------------------------
@@ -256,11 +316,26 @@ class CEC_Venue_Guide {
 	}
 
 	public static function shortcode( $atts ) {
-		$atts   = shortcode_atts( array( 'region' => 'OH', 'city' => '', 'heading' => 'yes' ), $atts );
+		$atts   = shortcode_atts(
+			array(
+				'region'       => 'OH',
+				'city'         => '',
+				'heading'      => 'yes',
+				'layout'       => '',
+				'eyebrow'      => __( 'where are you heading tonight?', 'cec' ),
+				'title'        => __( 'Ohio\'s queer bars and spaces', 'cec' ),
+				'calendar_url' => home_url( '/community-events/' ),
+			),
+			$atts
+		);
 		self::enqueue();
 		$venues = self::listed( array( 'region' => $atts['region'], 'city' => $atts['city'] ) );
 		if ( ! $venues ) {
 			return '<p class="cec-guide-empty">' . esc_html__( 'No places listed yet.', 'cec' ) . '</p>';
+		}
+		$layout = '' !== $atts['layout'] ? $atts['layout'] : ( '' === trim( $atts['city'] ) ? 'banner' : 'list' );
+		if ( 'banner' === $layout ) {
+			return CEC_Guide_Banner::render( $venues, $atts );
 		}
 		$kinds = self::kind_labels();
 		$out   = '<div class="cec-venue-guide">';
