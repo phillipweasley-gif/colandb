@@ -312,7 +312,8 @@ class CEC_Venue_Guide {
 
 	/** The guide and city pages share assets/css/guide.css. */
 	public static function enqueue() {
-		wp_enqueue_style( 'cec-guide', CEC_URL . 'assets/css/guide.css', array(), CEC_VERSION );
+		CEC_Faq_Accordion::register();
+		wp_enqueue_style( 'cec-guide', CEC_URL . 'assets/css/guide.css', array( CEC_Faq_Accordion::STYLE ), CEC_VERSION ); // 1.65.0: the question rows' styles moved to faq.css.
 	}
 
 	public static function shortcode( $atts ) {

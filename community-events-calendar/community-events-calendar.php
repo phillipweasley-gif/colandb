@@ -73,6 +73,8 @@ require_once CEC_DIR . 'includes/class-cec-venue-reviews.php';
 require_once CEC_DIR . 'includes/class-cec-guide-admin.php';
 require_once CEC_DIR . 'includes/class-cec-guide-schema.php';
 require_once CEC_DIR . 'includes/class-cec-guide-faq.php';
+require_once CEC_DIR . 'includes/class-cec-faq-accordion.php';
+require_once CEC_DIR . 'includes/class-cec-event-faq.php';
 require_once CEC_DIR . 'includes/class-cec-venue-page.php';
 require_once CEC_DIR . 'includes/class-cec-city-pages.php';
 require_once CEC_DIR . 'includes/class-cec-city-page-view.php';
@@ -224,6 +226,8 @@ final class CEC_Plugin {
 		CEC_Venue_Reviews::init();
 		CEC_Guide_Admin::init();
 		CEC_Guide_Faq::init();
+		CEC_Faq_Accordion::init();
+		CEC_Event_Faq::init();
 		CEC_Venue_Page::init();
 		CEC_City_Pages::init();
 		CEC_Support_Page::init();

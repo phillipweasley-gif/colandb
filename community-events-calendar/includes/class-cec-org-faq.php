@@ -436,10 +436,12 @@ class CEC_Org_Faq {
 		}
 		$p = CEC_Orgs::profile( $term );
 		wp_enqueue_style( 'cec-orgs' );
+		CEC_Faq_Accordion::enqueue();
 		/* translators: %s: group or titleholder name */
 		$html = '<section class="cec-org-card cec-org-faq" id="cec-org-faq"><h2>' . esc_html( sprintf( __( 'Questions about %s', 'cec' ), html_entity_decode( $p['name'], ENT_QUOTES, 'UTF-8' ) ) ) . '</h2>';
 		foreach ( $items as $it ) {
-			$html .= '<div class="cec-faq-item"><h3>' . esc_html( $it['q'] ) . '</h3>' . $it['html'] . '</div>';
+			// 1.65.0: tap-to-open rows, like the bar guide's questions.
+			$html .= CEC_Faq_Accordion::item( $it['q'], $it['html'] );
 		}
 		return $html . '</section>';
 	}

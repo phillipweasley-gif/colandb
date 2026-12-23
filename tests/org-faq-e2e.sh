@@ -29,7 +29,7 @@ desc() { php -r 'preg_match("#<meta name=\"description\" content=\"([^\"]*)\"#",
 # The FAQPage JSON-LD as JSON (empty when none).
 faqld(){ php -r 'foreach (preg_match_all("#<script type=\"application/ld\+json\"[^>]*>(.*?)</script>#s", file_get_contents($argv[1]), $m) ? $m[1] : array() as $j) { $e = json_decode($j, true); if (($e["@type"] ?? "") === "FAQPage") { echo json_encode($e); } }' "$1"; }
 # The visible questions (h3s inside the FAQ section), one per line.
-qs()   { php -r '$h = file_get_contents($argv[1]); $i = strpos($h, "cec-org-faq"); if (false === $i) { exit; } preg_match_all("#<h3>(.*?)</h3>#s", substr($h, $i), $m); foreach ($m[1] as $q) { echo html_entity_decode($q, ENT_QUOTES | ENT_HTML5, "UTF-8"), "\n"; }' "$1"; }
+qs()   { php -r '$h = file_get_contents($argv[1]); $i = strpos($h, "cec-org-faq"); if (false === $i) { exit; } preg_match_all("#<h3[^>]*>(.*?)</h3>#s", substr($h, $i), $m); foreach ($m[1] as $q) { echo html_entity_decode($q, ENT_QUOTES | ENT_HTML5, "UTF-8"), "\n"; }' "$1"; }
 # The FAQ section's text only.
 faqtext(){ php -r '$h = file_get_contents($argv[1]); $i = strpos($h, "<section class=\"cec-org-card cec-org-faq"); if (false === $i) { exit; } $s = substr($h, $i); $s = substr($s, 0, strpos($s, "</section>")); echo html_entity_decode(preg_replace("/\s+/", " ", strip_tags(str_replace(array("</p>", "</li>", "</h3>"), " ", $s))), ENT_QUOTES | ENT_HTML5, "UTF-8");' "$1"; }
 cleanup(){
