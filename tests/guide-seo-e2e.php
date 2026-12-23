@@ -58,7 +58,8 @@ $check( 'weekly nights answer from the guide text', false !== strpos( $q, 'GS Ci
 $check( 'calendar and submit answers with links', false !== strpos( $q, '/community-events/' ) && false !== strpos( $q, '/submit-an-event-2/' ) );
 $check( 'names are escaped on the page', false !== strpos( $q, 'GS Club &quot;Q&quot; &amp; Co (nightclub, 20 High St)' ) );
 $fp = $ld( $q, 'FAQPage' );
-$check( 'FAQPage data matches the visible questions', is_array( $fp ) && count( $fp['mainEntity'] ) === substr_count( $q, 'class="cec-faq-q"' ) && 'Question' === $fp['mainEntity'][0]['@type'] && false !== strpos( $fp['mainEntity'][0]['acceptedAnswer']['text'], 'GS Saloon' ) );
+$check( 'FAQPage data matches the visible questions', is_array( $fp ) && count( $fp['mainEntity'] ) === substr_count( $q, 'class="cec-faq-q"' ) && substr_count( $q, '<details class="cec-faq-item">' ) === substr_count( $q, '</details>' ) && 'Question' === $fp['mainEntity'][0]['@type'] && false !== strpos( $fp['mainEntity'][0]['acceptedAnswer']['text'], 'GS Saloon' ) );
+$check( 'questions open and close (details/summary, closed by default)', substr_count( $q, '<details class="cec-faq-item"><summary><h3 class="cec-faq-q">' ) === count( $fp['mainEntity'] ) && false === strpos( $q, '<details class="cec-faq-item" open' ) );
 $check( 'unlisted place not in the FAQ', false === strpos( $q, 'GS Unlisted' ) );
 
 echo "== Venue page pieces\n";

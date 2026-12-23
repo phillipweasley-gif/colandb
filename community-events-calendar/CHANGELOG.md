@@ -6,6 +6,12 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 
 ---
 
+## 1.63.2
+
+**Bar guide questions open and close** (owner, 2026-12-23, on "Questions about Ohio's LGBTQ+ bars": "I feel like this section should an accordion menu rather than a full list"). Each question in `[cec_guide_faq]` is now a `<details>`/`<summary>` row, closed at first, with a pink chevron that flips when open, a lime focus ring for keyboards and a line between rows. The question stays an `<h3>` inside the summary and the answers stay in the page, so the FAQPage data and what search and answer engines read are unchanged. Works without JavaScript. Markup: `<details class="cec-faq-item"><summary><h3 class="cec-faq-q">…</h3></summary><p class="cec-faq-a">…</p></details>` (the Columbus page FAQ in 1.64.0 reuses these classes).
+
+How verified: `php -l`; `tests/guide-seo-e2e.sh` 32/32 (new check: one closed `details` row per question, matching the FAQPage data; the venue-page HTTP checks now follow redirects, because another test can leave the kit on pretty permalinks); `guide-banner-e2e.sh` 82/82; screenshots in the test kit at desktop and phone width, closed and opened.
+
 ## 1.63.1
 
 **Organizations page FAQ: groups with no city no longer show as "Elsewhere"** (found checking 1.62.0 on the live site: Ohio Petplay Alliance has a state but no city, so `[cec_orgs_faq]` said "COL&B lists … in Columbus, Cleveland, Cincinnati and Elsewhere" and asked "What … groups are in Elsewhere?").
