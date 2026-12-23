@@ -5,6 +5,12 @@
  * filters by a stale "today". Without this script the buttons stay hidden
  * and every event shows.
  *
+ * Only the first OPEN_DAYS days (from today, in the visitor's browser) show
+ * their events; each later day folds into a row with its date and how many
+ * events it has, opened with a tap (owner, 2026-12-23: "list out 2-3 days
+ * from the current date and the rest are collapsed"). Picking a quick
+ * filter other than All opens every matching day.
+ *
  * Also turns the page's own questions block (<section class="colb-city-faq">,
  * h3 question + answer paragraphs) into tap-to-open questions (owner,
  * 2026-12-23: "this section should an accordion menu rather than a full
@@ -42,12 +48,63 @@
 		return null;
 	}
 
+	var OPEN_DAYS = 3;
+
+	/* Adds a tap-to-open row to each day; returns a function that folds or
+	 * opens every day for the current filter. */
+	function folding(days) {
+		Array.prototype.forEach.call(days, function (day, i) {
+			var list = day.querySelector('.cec-city-events');
+			if (!list) { return; }
+			var n = day.querySelectorAll('.cec-city-event').length;
+			var label = day.querySelector('.screen-reader-text');
+			var btn = document.createElement('button');
+			btn.type = 'button';
+			btn.className = 'cec-city-day-toggle';
+			btn.setAttribute('aria-expanded', 'true');
+			list.id = list.id || 'cec-city-day-' + i;
+			btn.setAttribute('aria-controls', list.id);
+			btn.innerHTML = '<span class="cec-city-day-toggle-text"><span class="cec-city-day-toggle-count"></span><span class="cec-city-day-toggle-names"></span></span><span class="cec-city-day-toggle-icon" aria-hidden="true"></span>';
+			var count = n + (1 === n ? ' event' : ' events');
+			var names = Array.prototype.map.call(day.querySelectorAll('.cec-city-event-title'), function (t) { return t.textContent; });
+			btn.querySelector('.cec-city-day-toggle-count').textContent = count;
+			btn.querySelector('.cec-city-day-toggle-names').textContent = names.join(' · ');
+			btn.setAttribute('aria-label', (label ? label.textContent + ', ' : '') + count);
+			btn.addEventListener('click', function () {
+				var open = 'true' !== btn.getAttribute('aria-expanded');
+				btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+				list.hidden = !open;
+				day.classList.toggle('is-folded', !open);
+			});
+			list.parentNode.insertBefore(btn, list);
+		});
+		return function (filter) {
+			var today = ymd(new Date());
+			var shown = 0;
+			Array.prototype.forEach.call(days, function (day) {
+				var list = day.querySelector('.cec-city-events');
+				var btn = day.querySelector('.cec-city-day-toggle');
+				if (!list || !btn) { return; }
+				var upcoming = !day.hidden && (day.getAttribute('data-date') || '') >= today;
+				var later = upcoming && shown >= OPEN_DAYS;
+				if (upcoming) { shown++; }
+				var fold = !filter && later;
+				btn.setAttribute('aria-expanded', fold ? 'false' : 'true');
+				list.hidden = fold;
+				day.classList.toggle('is-folded', fold);
+				/* The first days have no row: only later days can be folded. */
+				day.classList.toggle('can-fold', !filter && later);
+			});
+		};
+	}
+
 	function setup(root) {
 		var bar = root.querySelector('.cec-city-filters');
 		if (!bar) { return; }
 		var buttons = bar.querySelectorAll('.cec-city-filter');
 		var days = root.querySelectorAll('.cec-city-day');
 		var none = root.querySelector('.cec-city-filter-none');
+		var fold = folding(days);
 
 		function apply(filter) {
 			var r = range(filter);
@@ -65,6 +122,7 @@
 				shown += any ? 1 : 0;
 			});
 			if (none) { none.hidden = shown > 0; }
+			fold(filter);
 		}
 
 		Array.prototype.forEach.call(buttons, function (btn) {
@@ -76,6 +134,7 @@
 			});
 		});
 		bar.hidden = false;
+		apply('');
 	}
 
 	/* Same markup as the bar guide's questions (CEC_Guide_Faq), so the

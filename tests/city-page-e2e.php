@@ -66,7 +66,7 @@ $list = substr( $c, 0, (int) strpos( $c, 'cec-city-more' ) );
 $check( 'Cptown events only, Dayton left out of the list', false !== strpos( $list, 'CP Own Picture Night' ) && false === strpos( $list, 'CP Dayton Night' ) );
 $check( 'grouped by day with data-date and a date tile', 4 === substr_count( $list, 'class="cec-city-day"' ) && false !== strpos( $list, 'data-date="' . gmdate( 'Y-m-d', strtotime( current_time( 'Y-m-d' ) . ' +1 days' ) ) . '"' ) && false !== strpos( $list, 'cec-city-date-num' ) );
 $check( 'day order follows the dates', strpos( $list, 'CP Own Picture Night' ) < strpos( $list, 'CP Weekly Karaoke' ) && strpos( $list, 'CP Weekly Karaoke' ) < strpos( $list, 'CP No Picture' ) && strpos( $list, 'CP No Picture' ) < strpos( $list, 'CP Far Night' ) );
-$check( 'two events on one day share one day group', 1 === preg_match_all( '#<li class="cec-city-day" data-date="' . gmdate( 'Y-m-d', strtotime( current_time( 'Y-m-d' ) . ' +1 days' ) ) . '">#', $list ) && (bool) preg_match( '#CP Own Picture Night.*?CP Venue Picture Night.*?</ul></li>#s', $list ) );
+$check( 'two events on one day share one day group', 1 === preg_match_all( '#<li class="cec-city-day" data-date="' . gmdate( 'Y-m-d', strtotime( current_time( 'Y-m-d' ) . ' +1 days' ) ) . '">#', $list ) && (bool) preg_match( '#CP Own Picture Night.*?CP Venue Picture Night.*?</ul></div></li>#s', $list ) );
 $check( 'time with end time', false !== strpos( $list, '9:00 pm – 11:30 pm' ) );
 $check( 'event picture used', false !== strpos( $list, 'cp-own' ) );
 $check( 'no picture: the bar\'s outside photo', (bool) preg_match( '#cp-outside[^"]*"[^<]*</span><span class="cec-city-event-body"><span class="cec-city-event-when">10:00 pm#', $list ) );

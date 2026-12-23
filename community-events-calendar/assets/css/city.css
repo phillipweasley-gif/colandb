@@ -60,6 +60,28 @@
 .cec-city-date-mon { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; opacity: .8; }
 .cec-city-page .screen-reader-text { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(1px, 1px, 1px, 1px); white-space: nowrap; }
 
+/* Days after the first three fold into a row (assets/js/city.js). The row
+ * shows only on those later days and only under the All filter; once
+ * opened it stays as a slim bar to fold the day again. */
+.cec-city-day-toggle { display: none; }
+.cec-city-day.can-fold .cec-city-day-toggle {
+	appearance: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; box-sizing: border-box;
+	margin: 0 0 10px; padding: 10px 16px; border: 1px solid rgba(245, 244, 247, .12); border-radius: 10px; background: transparent;
+	color: var(--cec-soft); font: inherit; font-size: .95rem; text-align: left; cursor: pointer; transition: border-color .15s, background-color .15s;
+}
+.cec-city-day.is-folded .cec-city-day-toggle { margin: 0; min-height: 84px; background: #1b1726; font-weight: 600; font-size: 1.02rem; }
+.cec-city-day.can-fold:not(.is-folded) .cec-city-day-toggle { opacity: .75; }
+.cec-city-day-toggle:hover { border-color: var(--cec-pink); opacity: 1 !important; }
+.cec-city-day-toggle:focus-visible { outline: 3px solid var(--cec-lime); outline-offset: 2px; }
+.cec-city-day-body { min-width: 0; }
+.cec-city-day-toggle-text { flex: 1 1 auto; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cec-city-day-toggle-count { color: var(--cec-pink); font-weight: 700; }
+.cec-city-day-toggle-names { font-weight: 400; font-size: .9rem; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cec-city-day.can-fold:not(.is-folded) .cec-city-day-toggle-names { display: none; }
+.cec-city-day-toggle-icon { flex: none; width: 10px; height: 10px; margin: 0 4px 4px 0; border-right: 2px solid var(--cec-pink); border-bottom: 2px solid var(--cec-pink); transform: rotate(-135deg); transition: transform .2s ease; }
+.cec-city-day.is-folded .cec-city-day-toggle-icon { transform: rotate(45deg); margin-bottom: 4px; }
+.cec-city-events[hidden] { display: none !important; }
+
 /* Event cards (override the 1.59.0 list in guide.css) */
 .cec-city-page .cec-city-events { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
 .cec-city-page .cec-city-event { display: block; border: 0; padding: 0; margin: 0; border-radius: 12px; }
@@ -112,10 +134,11 @@
 	.cec-city-date-num { font-size: 1.4rem; margin: 0; }
 	.cec-city-date-dow, .cec-city-date-mon { font-size: .9rem; }
 	.cec-city-event-link { grid-template-columns: 92px minmax(0, 1fr); }
+	.cec-city-day.is-folded .cec-city-day-toggle { min-height: 0; }
 	.cec-city-event-media { min-height: 100px; }
 	.cec-city-filters { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding-bottom: 4px; scrollbar-width: none; }
 	.cec-city-filters .cec-gb-city { flex: 0 0 auto; }
 }
 @media (prefers-reduced-motion: reduce) {
-	.cec-city-event-link { transition: none; }
+	.cec-city-event-link, .cec-city-day-toggle-icon { transition: none; }
 }

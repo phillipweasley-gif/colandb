@@ -175,11 +175,11 @@ class CEC_City_Page_View {
 				$out .= '<div class="cec-city-date" aria-hidden="true"><span class="cec-city-date-dow">' . esc_html( date_i18n( 'D', $ts ) ) . '</span><span class="cec-city-date-num">' . esc_html( date_i18n( 'j', $ts ) ) . '</span><span class="cec-city-date-mon">' . esc_html( date_i18n( 'M', $ts ) ) . '</span></div>';
 				$out .= '<h3 class="screen-reader-text">' . esc_html( date_i18n( 'l, F j', $ts ) ) . '</h3>';
 			}
-			$out .= '<ul class="cec-city-events">';
+			$out .= '<div class="cec-city-day-body"><ul class="cec-city-events">';
 			foreach ( $list as $e ) {
 				$out .= self::event( $e );
 			}
-			$out .= '</ul></li>';
+			$out .= '</ul></div></li>';
 		}
 		return $out . '</ol>';
 	}
