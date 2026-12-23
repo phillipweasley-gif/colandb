@@ -23,6 +23,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   (h1 default, the theme shows no page title; or h2), `submit_url`
  *   (default /submit-an-event-2/, blank hides the links) and `cta`
  *   (yes/no, the COL&B call to action at the foot).
+ * - 1.66.0: `support` (yes/no) adds the "Need support?" box after the
+ *   events, linking to `support_url` (default /mental-health-support/).
  */
 class CEC_City_Pages {
 
@@ -95,6 +97,9 @@ class CEC_City_Pages {
 				'heading_tag'  => 'h1',
 				'submit_url'   => home_url( '/submit-an-event-2/' ),
 				'cta'          => 'yes',
+				// 1.66.0: "Need support?" box (CEC_Support_Box).
+				'support'      => 'yes',
+				'support_url'  => home_url( CEC_Support_Box::DEFAULT_PATH ),
 			),
 			$atts
 		);
