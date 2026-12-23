@@ -4,6 +4,8 @@
 $check = function ( $label, $pass ) { echo ( $pass ? '1 ' : '0 ' ) . $label . "\n"; };
 $clean = function () {
 	foreach ( get_posts( array( 'post_type' => 'page', 'numberposts' => -1, 'post_status' => 'any', 's' => 'MH ' ) ) as $p ) { wp_delete_post( $p->ID, true ); }
+	$o = get_option( 'cec_settings', array() ); unset( $o['support_box_pages'] ); update_option( 'cec_settings', $o );
+	if ( get_option( 'mh_e2e_front' ) !== false ) { update_option( 'show_on_front', get_option( 'mh_e2e_front' ) ); delete_option( 'mh_e2e_front' ); }
 };
 $clean();
 if ( getenv( 'MH_CLEAN' ) ) { return; }
@@ -77,4 +79,14 @@ remove_all_filters( 'cec_support_lines' );
 
 $page = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'MH Mental health support', 'post_content' => '[cec_mental_health]' ) );
 $city = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'MH Columbus events', 'post_content' => '[cec_city_page city="Columbus" support_url="' . get_permalink( $page ) . '"]' ) );
-echo "MHPAGE $page $city\n";
+echo "== Main pages setting\n";
+$check( 'default list: home, calendar, bar guide, resources, organizations, titleholders', array( '/', '/community-events/', '/ohio-lgbtq-bars/', '/resources/', '/organizations/', '/titleholders/' ) === CEC_Support_Footer::pages() );
+$san = CEC_Admin_Settings::sanitize( array( 'support_box_pages' => "https://example.org/Organizations\r\nresources/,\n\n/" ) );
+$check( 'saved addresses are tidied to paths', "/Organizations/\n/resources/\n/" === $san['support_box_pages'] );
+$check( 'empty setting stays empty (nowhere)', '' === CEC_Admin_Settings::sanitize( array( 'support_box_pages' => '' ) )['support_box_pages'] );
+$res   = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'MH Resources', 'post_name' => 'resources', 'post_content' => '<p>MH resources list</p>' ) );
+$other = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'MH Other', 'post_name' => 'mh-other', 'post_content' => '<p>MH other page</p>' ) );
+$front = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'MH Home', 'post_name' => 'mh-home', 'post_content' => '<p>MH home page</p>' ) );
+update_option( 'mh_e2e_front', get_option( 'show_on_front' ) );
+update_option( 'show_on_front', 'page' ); update_option( 'page_on_front', $front );
+echo "MHPAGE $page $city $res $other $front\n";

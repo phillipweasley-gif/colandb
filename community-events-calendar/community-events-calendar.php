@@ -81,6 +81,7 @@ require_once CEC_DIR . 'includes/class-cec-city-page-view.php';
 require_once CEC_DIR . 'includes/class-cec-support-lines.php';
 require_once CEC_DIR . 'includes/class-cec-support-page.php';
 require_once CEC_DIR . 'includes/class-cec-support-box.php';
+require_once CEC_DIR . 'includes/class-cec-support-footer.php';
 require_once CEC_DIR . 'includes/class-cec-intake-rest.php';
 require_once CEC_DIR . 'includes/class-cec-fundraisers.php';
 require_once CEC_DIR . 'includes/class-cec-meetings.php';
@@ -232,6 +233,7 @@ final class CEC_Plugin {
 		CEC_City_Pages::init();
 		CEC_Support_Page::init();
 		CEC_Support_Box::init();
+		CEC_Support_Footer::init();
 		CEC_Locations::init();
 		CEC_Seo::init();
 		add_action( 'updated_post_meta', array( 'CEC_RSVP', 'on_start_meta_updated' ), 10, 4 );

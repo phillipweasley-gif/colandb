@@ -17,6 +17,7 @@ class CEC_Admin_Settings {
 			'color_bg'        => '#15121f',
 			'upcoming_count'             => 8,
 			'upcoming_region'            => 'Ohio',
+			'support_box_pages'          => CEC_Support_Footer::DEFAULT_PAGES,
 			'first_weekday'              => '0',
 			'require_login'              => 1,
 			'auto_publish'               => 0,
@@ -126,6 +127,7 @@ class CEC_Admin_Settings {
 		}
 		$out['upcoming_count']             = isset( $input['upcoming_count'] ) ? absint( $input['upcoming_count'] ) : 8;
 		$out['upcoming_region']            = isset( $input['upcoming_region'] ) ? sanitize_text_field( wp_unslash( $input['upcoming_region'] ) ) : '';
+		$out['support_box_pages']          = isset( $input['support_box_pages'] ) ? implode( "\n", array_filter( array_map( array( 'CEC_Support_Footer', 'path' ), preg_split( '/[\r\n,]+/', (string) wp_unslash( $input['support_box_pages'] ) ) ) ) ) : '';
 		$out['first_weekday']              = isset( $input['first_weekday'] ) && in_array( $input['first_weekday'], array( '0', '1', '2', '3', '4', '5', '6' ), true ) ? $input['first_weekday'] : '0';
 		$out['require_login']              = isset( $input['require_login'] ) ? 1 : 0;
 		$out['auto_publish']               = isset( $input['auto_publish'] ) ? 1 : 0;
@@ -257,6 +259,11 @@ class CEC_Admin_Settings {
 						<th><label for="cec_upcoming_region"><?php esc_html_e( '"Upcoming Events" only in', 'cec' ); ?></label></th>
 						<td><input type="text" class="regular-text" name="<?php echo esc_attr( self::OPTION ); ?>[upcoming_region]" id="cec_upcoming_region" value="<?php echo esc_attr( $opts['upcoming_region'] ); ?>" />
 							<p class="description"><?php esc_html_e( 'A US state or Canadian province (e.g. Ohio or OH). The scrolling upcoming events strip shows only in-person events there. Leave blank to show events everywhere.', 'cec' ); ?></p></td>
+					</tr>
+					<tr>
+						<th><label for="cec_support_box_pages"><?php esc_html_e( '"Need support?" box on', 'cec' ); ?></label></th>
+						<td><textarea class="large-text code" rows="6" name="<?php echo esc_attr( self::OPTION ); ?>[support_box_pages]" id="cec_support_box_pages"><?php echo esc_textarea( $opts['support_box_pages'] ); ?></textarea>
+						<p class="description"><?php esc_html_e( 'The crisis lines box goes at the bottom of these pages. One page address per line; / is the homepage. Leave empty to show it nowhere. City pages always have it.', 'cec' ); ?></p></td>
 					</tr>
 					<tr>
 						<th><?php esc_html_e( 'Guest submissions', 'cec' ); ?></th>
