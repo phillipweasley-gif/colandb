@@ -242,6 +242,9 @@ class CEC_Intake_REST {
 	/**
 	 * 1.59.0: name, address, city, region, country, map_url; and for the
 	 * bar guide listed, kind, summary, website, instagram, facebook.
+	 * 1.60.0: exterior_photo_url / interior_photo_url (https image, copied
+	 * into the media library; "" removes), exterior_photo_source /
+	 * interior_photo_source (the bar's page it came from), google_place_id.
 	 */
 	public static function update_venue( WP_REST_Request $r ) {
 		$id = (int) $r['id'];
@@ -257,7 +260,26 @@ class CEC_Intake_REST {
 		if ( is_wp_error( $ok ) ) {
 			return self::fail( $ok );
 		}
-		return CEC_Venue_Guide::venue( $id );
+		// 1.60.0: photos (copied into the media library) and Google place id.
+		foreach ( CEC_Venue_Photos::WHICH as $w ) {
+			$url = $r->get_param( $w . '_photo_url' );
+			if ( null !== $url ) {
+				$src = $r->get_param( $w . '_photo_source' );
+				$ok  = CEC_Venue_Photos::set_from_url( $id, $w, (string) $url, null !== $src ? (string) $src : '' );
+				if ( is_wp_error( $ok ) ) {
+					return self::fail( $ok );
+				}
+			}
+		}
+		if ( null !== $r->get_param( 'google_place_id' ) ) {
+			$ok = CEC_Venue_Reviews::set_place_id( $id, (string) $r->get_param( 'google_place_id' ) );
+			if ( is_wp_error( $ok ) ) {
+				return self::fail( $ok );
+			}
+		}
+		$out                    = CEC_Venue_Guide::venue( $id );
+		$out['google_place_id'] = CEC_Venue_Reviews::place_id( $id );
+		return $out;
 	}
 
 	public static function get_org( WP_REST_Request $r ) {

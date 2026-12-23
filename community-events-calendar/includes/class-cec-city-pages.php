@@ -130,7 +130,7 @@ class CEC_City_Pages {
 			if ( $places ) {
 				/* translators: %s: city name */
 				$out .= '<h2 class="cec-city-heading">' . esc_html( sprintf( __( 'Bars and places in %s', 'cec' ), $city ) ) . '</h2>';
-				$out .= CEC_Venue_Guide::shortcode( array( 'region' => $region, 'city' => $city, 'heading' => 'no' ) );
+				$out .= CEC_Venue_Guide::shortcode( array( 'region' => $region, 'city' => $city, 'heading' => 'no', 'layout' => 'list' ) );
 			}
 		}
 		return $out . '</div>';
