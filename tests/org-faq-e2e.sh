@@ -33,7 +33,7 @@ qs()   { php -r '$h = file_get_contents($argv[1]); $i = strpos($h, "cec-org-faq"
 # The FAQ section's text only.
 faqtext(){ php -r '$h = file_get_contents($argv[1]); $i = strpos($h, "<section class=\"cec-org-card cec-org-faq"); if (false === $i) { exit; } $s = substr($h, $i); $s = substr($s, 0, strpos($s, "</section>")); echo html_entity_decode(preg_replace("/\s+/", " ", strip_tags(str_replace(array("</p>", "</li>", "</h3>"), " ", $s))), ENT_QUOTES | ENT_HTML5, "UTF-8");' "$1"; }
 cleanup(){
-	ev 'foreach ( get_posts( array( "post_type" => array( "cec_event", "page" ), "post_status" => "any", "posts_per_page" => -1, "fields" => "ids" ) ) as $i ) { if ( 0 === strpos( get_the_title( $i ), "ZZ Faq" ) ) { wp_delete_post( $i, true ); } } foreach ( array( "cec_venue" => array( "ZZ Faq Bar" ), "cec_partner_org" => array( "ZZ Faq Group", "ZZ Faq Quiet", "ZZ Faq Holder", "ZZ Faq Hidden", "ZZ Faq Indy" ) ) as $tax => $names ) { foreach ( $names as $n ) { $t = get_term_by( "name", $n, $tax ); if ( $t ) { wp_delete_term( $t->term_id, $tax ); } } }' >/dev/null
+	ev 'foreach ( get_posts( array( "post_type" => array( "cec_event", "page" ), "post_status" => "any", "posts_per_page" => -1, "fields" => "ids" ) ) as $i ) { if ( 0 === strpos( get_the_title( $i ), "ZZ Faq" ) ) { wp_delete_post( $i, true ); } } foreach ( array( "cec_venue" => array( "ZZ Faq Bar" ), "cec_partner_org" => array( "ZZ Faq Group", "ZZ Faq Quiet", "ZZ Faq Holder", "ZZ Faq Hidden", "ZZ Faq Indy", "ZZ Faq Statewide" ) ) as $tax => $names ) { foreach ( $names as $n ) { $t = get_term_by( "name", $n, $tax ); if ( $t ) { wp_delete_term( $t->term_id, $tax ); } } }' >/dev/null
 }
 # event <title> <start> <end> [status]
 event(){
@@ -69,6 +69,7 @@ ev 'CEC_Orgs::save_profile( '$HOLDER', array( "title" => "Mr ZZ Leather", "year"
 HIDDEN=$(org "ZZ Faq Hidden" "Should never show." Columbus OH)
 ev 'CEC_Org_Visibility::set_hidden( '$HIDDEN', true );' >/dev/null
 INDY=$(org "ZZ Faq Indy" "Out of state." Indianapolis IN)
+STATEWIDE=$(org "ZZ Faq Statewide" "Covers the whole state." "" OH)
 
 # Group: a one-off paid night (next), a weekly series, a 3rd-Friday monthly
 # series, plus a past, a cancelled and a draft event that must never show.
@@ -186,6 +187,9 @@ ok "hidden group never shown" $(grep -qE "ZZ Faq Hidden" $T/orgs.html && echo 0 
 ok "out-of-state group left out with state OH" $(grep -qF "ZZ Faq Indy" $T/orgs.html && echo 0 || echo 1)
 ok "next group events with dates, soonest first" $(echo "$OX" | grep -qF "When is the next group event in Ohio? Tue, Jan 5, 2027: ZZ Faq Kickoff (ZZ Faq Group, ZZ Faq Bar, Columbus, OH) Wed, Jan 6, 2027: ZZ Faq Wednesday Social" && echo 1 || echo 0)
 ok "regular nights listed" $(echo "$OX" | grep -qF "ZZ Faq Wednesday Social: every Wednesday, ZZ Faq Bar, Columbus, OH (ZZ Faq Group)" && echo 1 || echo 0)
+ok "a group with no city: statewide question, no \"Elsewhere\"" $(echo "$OQ" | grep -qx "Which leather, kink and BDSM groups cover all of Ohio?" && ! grep -q "Elsewhere" $T/orgs.html && echo 1 || echo 0) "$(echo "$OQ" | tr '\n' '|')"
+ok "find-a-group answer mentions statewide groups" $(echo "$OX" | grep -qF "Some groups cover all of Ohio." && echo 1 || echo 0)
+ok "statewide question comes after the cities" $([ "$(echo "$OQ" | grep -n "cover all of Ohio" | cut -d: -f1)" -gt "$(echo "$OQ" | grep -n "in Cincinnati, Ohio" | cut -d: -f1)" ] && echo 1 || echo 0)
 ok "how to get listed links the submit form" $(has $T/orgs.html '/submit-organization/">Submit an Organization or Titleholder</a>')
 J=$(faqld $T/orgs.html)
 ok "FAQPage JSON-LD matches the questions" $([ "$(echo "$J" | jq -r '.mainEntity[].name')" = "$OQ" ] && echo 1 || echo 0)

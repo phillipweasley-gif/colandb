@@ -87,13 +87,16 @@ class CEC_Orgs_Faq_Shortcode {
 		// Groups by city, biggest first, then A–Z.
 		$cities = array();
 		foreach ( $groups as $p ) {
-			$city = '' !== $p['city'] ? $p['city'] : __( 'Elsewhere', 'cec' );
-			$key  = '' === $state ? CEC_Orgs::format_location( $p['city'], $p['state'] ) : $city;
+			// 1.62.1: a group with no city covers the whole state: key ''.
+			$key  = '' === $state ? CEC_Orgs::format_location( $p['city'], $p['state'] ) : $p['city'];
 			$cities[ $key ][] = $p;
 		}
 		uksort(
 			$cities,
 			function ( $a, $b ) use ( $cities ) {
+				if ( '' === (string) $a || '' === (string) $b ) {
+					return '' === (string) $a ? 1 : -1; // Statewide groups last.
+				}
 				return ( count( $cities[ $b ] ) <=> count( $cities[ $a ] ) ) ?: strcasecmp( $a, $b );
 			}
 		);
@@ -103,11 +106,22 @@ class CEC_Orgs_Faq_Shortcode {
 		// 1. Finding a group near you.
 		$names = array();
 		foreach ( array_keys( $cities ) as $c ) {
+			if ( '' === (string) $c ) {
+				continue;
+			}
 			$page    = self::city_page( $c );
 			$names[] = $page ? '<a href="' . esc_url( $page ) . '">' . esc_html( $c ) . '</a>' : esc_html( $c );
 		}
 		/* translators: 1: topic, e.g. "leather, kink and BDSM groups", 2: list of cities */
-		$html  = '<p>' . sprintf( esc_html__( 'COL&B lists %1$s in %2$s.', 'cec' ), esc_html( $topic ), CEC_Org_Events::join( $names ) ) . '</p>';
+		if ( $names ) {
+			$html = '<p>' . sprintf( esc_html__( 'COL&B lists %1$s in %2$s.', 'cec' ), esc_html( $topic ), CEC_Org_Events::join( $names ) );
+			/* translators: %s: state name */
+			$html .= isset( $cities[''] ) ? ' ' . esc_html( sprintf( __( 'Some groups cover all of %s.', 'cec' ), $area ) ) : '';
+			$html .= '</p>';
+		} else {
+			/* translators: 1: topic, 2: state name */
+			$html = '<p>' . esc_html( sprintf( __( 'COL&B lists %1$s across %2$s.', 'cec' ), $topic, $area ) ) . '</p>';
+		}
 		$html .= '<p>' . esc_html__( 'Pick the group nearest you below and look at its next event: its page lists its coming dates, where it meets and how to get in touch. Public socials, demos and classes are the usual way to meet a group for the first time.', 'cec' ) . '</p>';
 		$html .= '<p><a href="' . esc_url( $calendar ) . '">' . esc_html__( 'The community calendar', 'cec' ) . '</a> ' . esc_html__( 'shows every event by city.', 'cec' ) . '</p>';
 		/* translators: 1: topic, 2: state name */
@@ -126,7 +140,12 @@ class CEC_Orgs_Faq_Shortcode {
 				$html .= '</li>';
 			}
 			$html   .= '</ul>';
-			$where   = '' === $state || __( 'Elsewhere', 'cec' ) === $c ? $c : $c . ', ' . $area;
+			if ( '' === (string) $c ) {
+				/* translators: 1: topic, 2: state name */
+				$items[] = CEC_Org_Faq::item( sprintf( __( 'Which %1$s cover all of %2$s?', 'cec' ), $topic, $area ), $html );
+				continue;
+			}
+			$where = '' === $state ? $c : $c . ', ' . $area;
 			/* translators: 1: topic, 2: city */
 			$items[] = CEC_Org_Faq::item( sprintf( __( 'What %1$s are in %2$s?', 'cec' ), $topic, $where ), $html );
 		}
