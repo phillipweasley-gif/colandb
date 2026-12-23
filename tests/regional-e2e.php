@@ -140,6 +140,56 @@ $check( 'city\'s bars from the guide', false !== strpos( $c, 'Bars and places in
 $check( 'empty city says so', false !== strpos( do_shortcode( '[cec_city_page city="Toledo"]' ), 'Nothing on the calendar in Toledo yet' ) );
 $check( 'no city, no output', '' === do_shortcode( '[cec_city_page]' ) );
 
+echo "== Repeating calendar entries (1.61.0)\n";
+$old_tz = get_option( 'timezone_string' ); update_option( 'timezone_string', 'America/New_York' );
+$ny  = new DateTimeZone( 'America/New_York' );
+$mkev = function ( $start, $rrule, $ex = array() ) use ( $ny ) {
+	$s = new DateTime( $start, $ny );
+	return array( 'title' => 'RG Rule', 'uid' => 'rule', 'start' => $s, 'end' => ( clone $s )->modify( '+3 hours' ), 'all_day' => false, 'timezone' => 'America/New_York', 'rrule' => $rrule, 'exdates' => $ex, 'repeats' => true );
+};
+$dates = function ( $list ) { return implode( ',', array_map( function ( $e ) { return $e['start']->format( 'm-d H:i' ); }, $list ) ); };
+$win = function ( $a, $b ) use ( $ny ) { return array( new DateTime( $a, $ny ), new DateTime( $b, $ny ) ); };
+list( $f, $t ) = $win( '2026-03-01 00:00', '2026-03-31 23:59' );
+$r = CEC_Ics_Rrule::occurrences( $mkev( '2026-01-01 19:00', 'FREQ=WEEKLY;BYDAY=TH' ), $f, $t );
+$check( 'weekly Thursdays in March, still 7 pm after the clock change: ' . $dates( $r ), '03-05 19:00,03-12 19:00,03-19 19:00,03-26 19:00' === $dates( $r ) );
+$check( 'end moves with each date', '22:00' === $r[0]['end']->format( 'H:i' ) && '03-05' === $r[0]['end']->format( 'm-d' ) );
+$r = CEC_Ics_Rrule::occurrences( $mkev( '2026-01-01 19:00', 'FREQ=WEEKLY;BYDAY=TH', array( '2026-03-12T19:00' ) ), $f, $t );
+$check( 'cancelled date (EXDATE) left out', '03-05 19:00,03-19 19:00,03-26 19:00' === $dates( $r ) );
+$r = CEC_Ics_Rrule::occurrences( $mkev( '2026-01-01 19:00', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TH' ), $f, $t );
+$check( 'every other Thursday: ' . $dates( $r ), '03-12 19:00,03-26 19:00' === $dates( $r ) );
+$r = CEC_Ics_Rrule::occurrences( $mkev( '2026-01-01 19:00', 'FREQ=WEEKLY;BYDAY=TH;COUNT=10' ), $f, $t );
+$check( 'COUNT=10 stops after the 10th date (Mar 5)', '03-05 19:00' === $dates( $r ) );
+$r = CEC_Ics_Rrule::occurrences( $mkev( '2026-01-01 19:00', 'FREQ=WEEKLY;BYDAY=TH;UNTIL=20260318T235959Z' ), $f, $t );
+$check( 'UNTIL stops on time', '03-05 19:00,03-12 19:00' === $dates( $r ) );
+list( $f, $t ) = $win( '2026-01-01 00:00', '2026-04-30 23:59' );
+$r = CEC_Ics_Rrule::occurrences( $mkev( '2026-01-11 18:00', 'FREQ=MONTHLY;BYDAY=2SU' ), $f, $t );
+$check( 'second Sunday each month: ' . $dates( $r ), '01-11 18:00,02-08 18:00,03-08 18:00,04-12 18:00' === $dates( $r ) );
+$r = CEC_Ics_Rrule::occurrences( $mkev( '2026-01-30 21:00', 'FREQ=MONTHLY;BYDAY=-1FR' ), $f, $t );
+$check( 'last Friday each month: ' . $dates( $r ), '01-30 21:00,02-27 21:00,03-27 21:00,04-24 21:00' === $dates( $r ) );
+$r = CEC_Ics_Rrule::occurrences( $mkev( '2026-01-31 20:00', 'FREQ=MONTHLY' ), $f, $t );
+$check( 'monthly on the 31st skips short months: ' . $dates( $r ), '01-31 20:00,03-31 20:00' === $dates( $r ) );
+$r = CEC_Ics_Rrule::occurrences( $mkev( '2026-01-15 20:00', 'FREQ=MONTHLY;BYMONTHDAY=-1' ), $f, $t );
+$check( 'last day of each month: ' . $dates( $r ), '01-31 20:00,02-28 20:00,03-31 20:00,04-30 20:00' === $dates( $r ) );
+list( $f, $t ) = $win( '2026-01-01 00:00', '2028-12-31 23:59' );
+$r = CEC_Ics_Rrule::occurrences( $mkev( '2024-01-19 12:00', 'FREQ=YEARLY;BYDAY=3FR;BYMONTH=1' ), $f, $t );
+$check( 'yearly third Friday of January: ' . $dates( $r ), '01-16 12:00,01-15 12:00,01-21 12:00' === $dates( $r ) );
+$check( 'unreadable rule refused', is_wp_error( CEC_Ics_Rrule::occurrences( $mkev( '2026-01-01 19:00', 'FREQ=MONTHLY;BYDAY=TH;BYSETPOS=-1' ), $f, $t ) ) );
+
+// A feed with a weekly night, one cancelled date and one changed date.
+$w0 = new DateTime( 'next thursday 19:00', $ny ); $w0->modify( '-14 days' );
+$wd = function ( $weeks, $time = '190000' ) use ( $w0 ) { return ( clone $w0 )->modify( "+$weeks weeks" )->format( 'Ymd' ) . 'T' . $time; };
+$GLOBALS['rg_ics']['https://feeds.test/weekly.ics'] = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:rg-weekly\r\nSUMMARY:RG Thursday Social\r\nDTSTART;TZID=America/New_York:" . $wd( 0 ) . "\r\nDTEND;TZID=America/New_York:" . $wd( 0, '220000' ) . "\r\nRRULE:FREQ=WEEKLY;BYDAY=TH\r\nEXDATE;TZID=America/New_York:" . $wd( 3 ) . "\r\nLOCATION:RG Saloon\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:rg-weekly\r\nRECURRENCE-ID;TZID=America/New_York:" . $wd( 4 ) . "\r\nSUMMARY:RG Thursday Social (holiday party)\r\nDTSTART;TZID=America/New_York:" . $wd( 4, '200000' ) . "\r\nDTEND;TZID=America/New_York:" . $wd( 4, '230000' ) . "\r\nLOCATION:RG Saloon\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+$wk = CEC_Feed_Sources::add( array( 'label' => 'RG Weekly', 'url' => 'https://feeds.test/weekly.ics', 'days' => 30 ) );
+$m0 = $mails();
+$r  = CEC_Feed_Sources::run( $wk );
+$got = get_posts( array( 'post_type' => 'cec_event', 'post_status' => 'any', 'posts_per_page' => -1, 's' => 'RG Thursday Social', 'orderby' => 'meta_value', 'meta_key' => '_cec_start', 'order' => 'ASC' ) );
+$starts = array_map( function ( $p ) { return substr( get_post_meta( $p->ID, '_cec_start', true ), 5 ) . ' ' . $p->post_title; }, $got );
+$check( 'weekly feed entry brought in date by date (cancelled date out, changed date once at its new time): ' . implode( '; ', $starts ), count( $got ) >= 3 && count( $got ) <= 5 && ! in_array( false, array_map( function ( $p ) { return 'pending' === $p->post_status; }, $got ), true ) && 1 === count( array_filter( $starts, function ( $x ) { return false !== strpos( $x, 'holiday party' ) && false !== strpos( $x, 'T20:00' ); } ) ) && 0 === count( array_filter( $starts, function ( $x ) use ( $wd ) { $d = substr( $wd( 3 ), 4, 2 ) . '-' . substr( $wd( 3 ), 6, 2 ); return 0 === strpos( $x, $d ); } ) ) && 0 === count( array_filter( $starts, function ( $x ) use ( $wd ) { $d = substr( $wd( 4 ), 4, 2 ) . '-' . substr( $wd( 4 ), 6, 2 ) . 'T19:00'; return 0 === strpos( $x, $d ); } ) ) );
+$r2 = CEC_Feed_Sources::run( $wk );
+$check( 'second check adds no copies', 0 === $r2['created'] );
+$check( 'no email from the weekly feed', $mails() === $m0 );
+update_option( 'timezone_string', $old_tz );
+
 // Clean up.
 foreach ( get_posts( array( 'post_type' => 'cec_event', 'post_status' => 'any', 'posts_per_page' => -1, 's' => 'RG ' ) ) as $p ) { wp_delete_post( $p->ID, true ); }
 foreach ( get_posts( array( 'post_type' => 'cec_event', 'post_status' => 'any', 'posts_per_page' => -1, 'meta_key' => '_cec_recurrence_parent_id', 'meta_value' => $root ) ) as $p ) { wp_delete_post( $p->ID, true ); }
