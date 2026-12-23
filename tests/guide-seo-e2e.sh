@@ -19,8 +19,8 @@ ok(){ if [ "$2" = "1" ]; then echo "PASS $1"; PASS=$((PASS+1)); else echo "FAIL 
 
 echo "== Venue pages over HTTP"
 pkill -f "php -S 127.0.0.1:8899" 2>/dev/null; (php -S 127.0.0.1:8899 -t . >/dev/null 2>&1 &); sleep 1.5
-curl -s "http://127.0.0.1:8899/?cec_venue=gs-saloon" -o /tmp/gs-v.html
-curl -s "http://127.0.0.1:8899/?cec_venue=gs-unlisted" -o /tmp/gs-u.html
+curl -sL "http://127.0.0.1:8899/?cec_venue=gs-saloon" -o /tmp/gs-v.html
+curl -sL "http://127.0.0.1:8899/?cec_venue=gs-unlisted" -o /tmp/gs-u.html
 ok "title tag" $(grep -q '<title>GS Saloon – LGBTQ+ bar in Columbus, OH: events &#038; nights' /tmp/gs-v.html && echo 1 || echo 0)
 ok "meta description" $(grep -q '<meta name="description" content="Leather night Thursdays. 10 High St, Columbus, OH. Next: GS Bear Night' /tmp/gs-v.html && echo 1 || echo 0)
 ok "LocalBusiness JSON-LD in the head" $(python3 -c "
