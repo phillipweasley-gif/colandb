@@ -109,11 +109,7 @@ class CEC_Seo {
 	 */
 	public static function event_description( $post_id ) {
 		$data = CEC_Event_Helper::data( $post_id );
-		$when = self::date_text( $data );
-		$time = self::time_text( $data );
-		if ( $when && $time ) {
-			$when .= ', ' . $time;
-		}
+		$when = self::when_short( $data );
 
 		$where = '';
 		if ( 'online' === $data['location_mode'] ) {
@@ -131,6 +127,16 @@ class CEC_Seo {
 			$text = trim( $text . ' ' . $body );
 		}
 		return self::trim_to( $text, self::DESCRIPTION_LENGTH );
+	}
+
+	/**
+	 * "Thu, Dec 24, 2026, 7 PM": the date (or range) and start time used in
+	 * descriptions. 1.60.0: public, for organization pages (CEC_Org_Seo).
+	 */
+	public static function when_short( $data ) {
+		$when = self::date_text( $data );
+		$time = self::time_text( $data );
+		return $when && $time ? $when . ', ' . $time : $when;
 	}
 
 	/**

@@ -24,7 +24,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   POST /intake/venues          save a new venue (name, address, city, region, country)
  *   GET  /intake/orgs/<id>       an organization's or titleholder's profile (1.51.0)
  *   POST /intake/orgs/<id>       change its profile: description, kind, listed, mission,
- *                                title, year, producer, city/state or region, socials{}, logo_id
+ *                                title, year, producer, city/state or region, socials{}, logo_id,
+ *                                faq[] (1.60.0: extra page questions, [{"q":…,"a":…}], replaces the old list)
  *
  * Organizations themselves are created and linked to events through the
  * standard routes (/wp/v2/cec_partner_org, the event's cec_partner_org).
@@ -230,6 +231,7 @@ class CEC_Intake_REST {
 			return new WP_Error( 'cec_org_missing', __( 'That organization doesn\'t exist.', 'cec' ), array( 'status' => 404 ) );
 		}
 		unset( $p['contact'], $p['zip'] ); // Private: never sent out.
+		$p['faq'] = CEC_Org_Faq::custom( $p['id'] ); // 1.60.0
 		return $p;
 	}
 
@@ -360,6 +362,12 @@ class CEC_Intake_REST {
 			$out['listed'] = $f['listed'] ? '1' : '';
 			if ( $f['listed'] && ! $p['listed'] && ! $p['order'] ) {
 				$out['order'] = CEC_Orgs::next_order();
+			}
+		}
+		if ( isset( $f['faq'] ) ) {
+			$faq = CEC_Org_Faq::save_custom( $id, $f['faq'] );
+			if ( is_wp_error( $faq ) ) {
+				return self::fail( $faq );
 			}
 		}
 		if ( isset( $f['description'] ) ) {

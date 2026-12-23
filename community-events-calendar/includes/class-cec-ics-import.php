@@ -139,6 +139,10 @@ class CEC_Ics_Import {
 				'timezone'    => ! empty( $props['DTSTART']['params']['TZID'] ) ? $props['DTSTART']['params']['TZID'] : '',
 				'repeats'     => ! empty( $props['RRULE'] ),
 				'price'       => null,
+				// 1.61.0: what the calendar feed reader needs to expand repeats.
+				'rrule'         => isset( $props['RRULE'] ) ? trim( $props['RRULE']['value'] ) : '',
+				'exdates'       => self::exdates( $raw_lines ),
+				'recurrence_id' => self::recurrence_id( $props ),
 			);
 		}
 
@@ -558,6 +562,39 @@ class CEC_Ics_Import {
 	 * real-world parsers behave for the handful of properties this
 	 * importer actually reads.
 	 */
+	/**
+	 * 1.61.0: every EXDATE of an entry (there can be several lines, each
+	 * with a comma list), as site-time 'Y-m-d\TH:i'.
+	 */
+	private static function exdates( $lines ) {
+		$out = array();
+		foreach ( $lines as $line ) {
+			if ( 0 !== stripos( $line, 'EXDATE' ) ) {
+				continue;
+			}
+			$one = self::parse_properties( array( $line ) );
+			if ( empty( $one['EXDATE'] ) ) {
+				continue;
+			}
+			foreach ( explode( ',', $one['EXDATE']['value'] ) as $v ) {
+				$dt = self::parse_datetime( array( 'value' => trim( $v ), 'params' => $one['EXDATE']['params'] ) );
+				if ( $dt ) {
+					$out[] = $dt['datetime']->format( 'Y-m-d\TH:i' );
+				}
+			}
+		}
+		return $out;
+	}
+
+	/** 1.61.0: the date a changed single date replaces, site time, or ''. */
+	private static function recurrence_id( $props ) {
+		if ( empty( $props['RECURRENCE-ID'] ) ) {
+			return '';
+		}
+		$dt = self::parse_datetime( $props['RECURRENCE-ID'] );
+		return $dt ? $dt['datetime']->format( 'Y-m-d\TH:i' ) : '';
+	}
+
 	private static function parse_properties( $lines ) {
 		$props = array();
 		foreach ( $lines as $line ) {

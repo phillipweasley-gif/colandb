@@ -57,6 +57,9 @@ $editing = $is_org && CEC_Org_Editor::is_editing( $term );
 				?>
 			</div>
 		</div>
+		<?php if ( $is_org ) : ?>
+			<?php echo CEC_Org_Faq::section_html( $term ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside. ?>
+		<?php endif; ?>
 	<?php endif; ?>
 </main>
 <?php
