@@ -1,0 +1,35 @@
+/*
+ * Tap-to-open questions, one look everywhere (Community Events Calendar 1.65.0).
+ * Moved here from guide.css (1.63.2) so the bar guide, city pages,
+ * organization and titleholder pages, the Organizations page and event pages
+ * all share it. Markup (CEC_Faq_Accordion):
+ * <details class="cec-faq-item"><summary><h3 class="cec-faq-q">…</h3></summary><div class="cec-faq-a">…</div></details>
+ */
+.cec-faq-item { border-top: 1px solid rgba(245, 244, 247, .14); }
+.cec-faq-item:last-of-type { border-bottom: 1px solid rgba(245, 244, 247, .14); }
+.cec-faq-item > summary { list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; }
+.cec-faq-item > summary::-webkit-details-marker { display: none; }
+.cec-faq-item > summary::after { content: ""; flex: none; width: 10px; height: 10px; margin-right: 6px; border-right: 2px solid #FF50D7; border-bottom: 2px solid #FF50D7; transform: rotate(45deg); transition: transform .2s ease; }
+.cec-faq-item[open] > summary::after { transform: rotate(-135deg); }
+.cec-faq-item > summary:focus-visible { outline: 3px solid #E1F577; outline-offset: 4px; border-radius: 4px; }
+.cec-faq-q { font-size: 1.1rem; margin: 0; color: #E1F577; }
+.cec-faq-a { margin: 0 0 18px; }
+
+/* Pages whose own heading styles would otherwise win (event pages set h3 in
+ * uppercase Archivo Black; group pages set it pink): the question keeps the
+ * bar guide's look. */
+.cec-faq-item > summary > h3.cec-faq-q {
+	font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+	font-weight: 700 !important;
+	font-size: 1.1rem;
+	line-height: 1.4;
+	text-transform: none;
+	letter-spacing: normal;
+	color: #E1F577 !important;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+.cec-faq-a > :first-child { margin-top: 0; }
+.cec-faq-a > :last-child { margin-bottom: 0; }
+.cec-faq-list { margin: 0 0 1.5em; }
