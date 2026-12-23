@@ -116,12 +116,14 @@ class CEC_Guide_Faq {
 		$out   = '<section class="cec-faq"><h2 class="cec-faq-title">' . esc_html( $atts['title'] ) . '</h2>';
 		$ld    = array();
 		foreach ( $items as $i ) {
-			$out .= '<div class="cec-faq-item"><h3 class="cec-faq-q">' . esc_html( $i['question'] ) . '</h3><p class="cec-faq-a">' . esc_html( $i['answer'] );
+			// A tap-to-open row: the question stays a heading inside the summary,
+			// and the answer is still in the page for search and answer engines.
+			$out .= '<details class="cec-faq-item"><summary><h3 class="cec-faq-q">' . esc_html( $i['question'] ) . '</h3></summary><p class="cec-faq-a">' . esc_html( $i['answer'] );
 			$more = '';
 			foreach ( $i['links'] as $url => $label ) {
 				$more .= ' <a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>';
 			}
-			$out .= $more . '</p></div>';
+			$out .= $more . '</p></details>';
 			$ld[] = array(
 				'@type'          => 'Question',
 				'name'           => $i['question'],

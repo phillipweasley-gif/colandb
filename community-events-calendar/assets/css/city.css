@@ -104,7 +104,6 @@
 .colb-city-faq.is-accordion { margin-left: 0 !important; margin-right: 0 !important; max-width: none; }
 .colb-city-faq.is-accordion h3.cec-faq-q { border-top: 0; padding-top: 0; margin: 0; }
 .colb-city-faq .cec-faq-a p { margin-bottom: 10px; }
-.colb-city-faq.is-accordion > p:last-child { border-top: 1px solid rgba(245, 244, 247, .14); padding-top: 18px; }
 
 @media (max-width: 760px) {
 	.cec-city-hero { border-radius: 12px; margin-bottom: 32px; }
