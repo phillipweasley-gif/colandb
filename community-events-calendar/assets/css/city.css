@@ -97,7 +97,14 @@
 .colb-city-faq h2 { font-family: Montserrat, Inter, system-ui, sans-serif; font-weight: 800; color: var(--cec-soft); font-size: clamp(1.6rem, 3.4vw, 2.4rem); line-height: 1.12; text-align: center; margin-bottom: 24px; }
 .colb-city-faq h3 { font-family: Inter, system-ui, sans-serif; font-size: 1.12rem; font-weight: 700; color: var(--cec-lime); line-height: 1.35; margin-top: 0; margin-bottom: 6px; padding-top: 18px; border-top: 1px solid rgba(245, 244, 247, .14); }
 .colb-city-faq p { color: var(--cec-soft); line-height: 1.6; margin-top: 0; margin-bottom: 18px; opacity: .92; }
-.colb-city-faq p:last-child { font-size: .88rem; opacity: .65; text-align: center; padding-top: 10px; }
+.colb-city-faq > p:last-child { font-size: .88rem; opacity: .65; text-align: center; padding-top: 10px; }
+
+/* Tap-to-open questions: assets/js/city.js gives the block the bar guide's
+ * <details class="cec-faq-item"> markup, styled by guide.css (.cec-faq). */
+.colb-city-faq.is-accordion { margin-left: 0 !important; margin-right: 0 !important; max-width: none; }
+.colb-city-faq.is-accordion h3.cec-faq-q { border-top: 0; padding-top: 0; margin: 0; }
+.colb-city-faq .cec-faq-a p { margin-bottom: 10px; }
+.colb-city-faq.is-accordion > p:last-child { border-top: 1px solid rgba(245, 244, 247, .14); padding-top: 18px; }
 
 @media (max-width: 760px) {
 	.cec-city-hero { border-radius: 12px; margin-bottom: 32px; }

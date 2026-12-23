@@ -4,6 +4,12 @@
  * day's data-date in the visitor's own browser, so a cached page never
  * filters by a stale "today". Without this script the buttons stay hidden
  * and every event shows.
+ *
+ * Also turns the page's own questions block (<section class="colb-city-faq">,
+ * h3 question + answer paragraphs) into tap-to-open questions (owner,
+ * 2026-12-23: "this section should an accordion menu rather than a full
+ * list"). The answers stay in the page's HTML, so search engines and
+ * screen readers keep them; without this script they simply show.
  */
 (function () {
 	'use strict';
@@ -72,8 +78,39 @@
 		bar.hidden = false;
 	}
 
+	/* Same markup as the bar guide's questions (CEC_Guide_Faq), so the
+	 * guide's .cec-faq styles give both pages one look:
+	 * <details class="cec-faq-item"><summary><h3 class="cec-faq-q">…</h3></summary><div class="cec-faq-a">…</div></details> */
+	function accordion(section) {
+		Array.prototype.forEach.call(section.querySelectorAll('h3'), function (h) {
+			var parts = [];
+			var el = h.nextElementSibling;
+			while (el && 'H3' !== el.tagName && 'H2' !== el.tagName) {
+				/* The closing "Checked <date>." line belongs to the block, not an answer. */
+				var note = 'P' === el.tagName && 1 === el.children.length && 'EM' === el.children[0].tagName && el.textContent.trim() === el.children[0].textContent.trim();
+				if (note && !el.nextElementSibling) { break; }
+				parts.push(el);
+				el = el.nextElementSibling;
+			}
+			if (!parts.length) { return; }
+			var item = document.createElement('details');
+			item.className = 'cec-faq-item';
+			var summary = document.createElement('summary');
+			var answer = document.createElement('div');
+			answer.className = 'cec-faq-a';
+			h.parentNode.insertBefore(item, h);
+			h.classList.add('cec-faq-q');
+			summary.appendChild(h);
+			item.appendChild(summary);
+			parts.forEach(function (p) { answer.appendChild(p); });
+			item.appendChild(answer);
+		});
+		section.classList.add('cec-faq', 'is-accordion');
+	}
+
 	function init() {
 		Array.prototype.forEach.call(document.querySelectorAll('[data-cec-city]'), setup);
+		Array.prototype.forEach.call(document.querySelectorAll('.colb-city-faq'), accordion);
 	}
 	if ('loading' === document.readyState) {
 		document.addEventListener('DOMContentLoaded', init);

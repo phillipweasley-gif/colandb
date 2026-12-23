@@ -48,6 +48,10 @@ const plus = ( n ) => { const d = new Date(); d.setDate( d.getDate() + n ); retu
 		ok( 'two event cards a row on desktop', 2 === cols );
 		const faq = await page.$eval( '.colb-city-faq h3', ( el ) => getComputedStyle( el ).color );
 		ok( 'page FAQ block restyled (lime questions)', 'rgb(225, 245, 119)' === faq );
+		ok( 'FAQ becomes tap-to-open: 2 questions, closed, closing note left outside', 2 === ( await page.locator( '.colb-city-faq details.cec-faq-item' ).count() ) && 0 === ( await page.locator( '.colb-city-faq details[open]' ).count() ) && ! ( await page.isVisible( '.colb-city-faq .cec-faq-a' ) ) && await page.isVisible( '.colb-city-faq > p:last-child em' ) );
+		await page.click( '.colb-city-faq summary >> nth=1' );
+		ok( 'tapping a question opens only its answer', 1 === ( await page.locator( '.colb-city-faq details[open]' ).count() ) && ( await page.locator( '.colb-city-faq details[open] .cec-faq-a' ).innerText() ).includes( 'A two.' ) );
+		ok( 'answers stay in the page for search (JSON-LD untouched, text in HTML)', ( await page.content() ).includes( 'A one.' ) );
 		for ( let y = 0; y < 8000; y += 600 ) { await page.evaluate( ( v ) => window.scrollTo( 0, v ), y ); await page.waitForTimeout( 40 ); }
 		await page.screenshot( { path: OUT + '/city-desktop.png', fullPage: true } );
 

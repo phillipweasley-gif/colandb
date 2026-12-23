@@ -91,5 +91,5 @@ $check( 'empty city: message and Add your event button, no filters', false !== s
 $check( 'no city, no output', '' === do_shortcode( '[cec_city_page]' ) );
 $check( 'city CSS and script enqueued after guide CSS', wp_style_is( 'cec-city', 'enqueued' ) && wp_script_is( 'cec-city', 'enqueued' ) && in_array( 'cec-guide', wp_styles()->registered['cec-city']->deps, true ) );
 
-$page = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'CP Cptown page', 'post_content' => '[cec_city_page city="Cptown" region="Ohio"]' . "\n\n" . '<section class="colb-city-faq" id="faq"><h2>Cptown questions</h2><h3>Q?</h3><p>A.</p></section>' ) );
+$page = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'CP Cptown page', 'post_content' => '[cec_city_page city="Cptown" region="Ohio"]' . "\n\n" . '<section class="colb-city-faq" id="faq"><h2>Cptown questions</h2><h3>Q one?</h3><p>A one.</p><h3>Q two?</h3><p>A two.</p><p>More on two.</p><p><em>Checked today.</em></p></section>' ) );
 echo 'CPPAGE ' . $page . "\n";
