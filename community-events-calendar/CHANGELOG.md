@@ -6,6 +6,14 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 
 ---
 
+## 1.62.1
+
+**Organizations page FAQ: groups with no city no longer show as "Elsewhere"** (found checking 1.62.0 on the live site: Ohio Petplay Alliance has a state but no city, so `[cec_orgs_faq]` said "COL&B lists … in Columbus, Cleveland, Cincinnati and Elsewhere" and asked "What … groups are in Elsewhere?").
+
+- Groups with a state but no city are now asked about as "Which leather, kink and BDSM groups cover all of Ohio?", after the city questions, and the first answer adds "Some groups cover all of Ohio." The city list names real cities only.
+
+How verified: php -l; `tests/org-faq-e2e.sh` 63/63 without Yoast (3 new checks for a statewide group: its own question, no "Elsewhere", placed after the cities). Only `CEC_Orgs_Faq_Shortcode` changed.
+
 ## 1.62.0
 
 **FAQs on every organization and titleholder page, search titles with the next date, and an FAQ for the Organizations page** (owner, 2026-12-23, after Search Console showed the event-page FAQs and "bdsm groups near me" climbing: "let's add a FAQ to the Org's pages to increase traffic ... it seems like the dates and specifics are what's drawing people in"). Builds on 1.61.0 (PR #114, publish without the email and feed repeats), merged into this branch; the two change different code.
