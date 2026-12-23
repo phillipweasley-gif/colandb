@@ -22,6 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   picture (else the bar's outside photo from the guide, else a COL&B
  *   colour panel), time, name, place, price and a
  *   "Repeats" tag for weekly and monthly nights.
+ * - A "Need support?" box with crisis lines (CEC_Support_Box, 1.66.0).
  * - The city's bars as the bar guide's scrolling photo cards
  *   (CEC_Guide_Banner, one city so no city buttons) and the COL&B call to
  *   action (CEC_Guide_Cta).
@@ -80,6 +81,10 @@ class CEC_City_Page_View {
 		/* translators: %s: city name */
 		$out .= '<p class="cec-city-more"><a class="cec-gb-btn" href="' . esc_url( $calendar ) . '">' . esc_html( sprintf( __( 'See %s on the full calendar', 'cec' ), $city ) ) . '</a></p>';
 		$out .= '</section>';
+
+		if ( isset( $atts['support'] ) && 'no' !== $atts['support'] ) {
+			$out .= CEC_Support_Box::render( $city, isset( $atts['support_url'] ) ? $atts['support_url'] : home_url( CEC_Support_Box::DEFAULT_PATH ) );
+		}
 
 		if ( $places ) {
 			$out .= CEC_Guide_Banner::render(
