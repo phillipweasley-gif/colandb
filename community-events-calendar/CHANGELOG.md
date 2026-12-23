@@ -6,6 +6,12 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 
 ---
 
+## 1.64.1
+
+**Ship the code that 1.64.0 was meant to have.** The 1.64.0 zip in `dist/` was built at that version's first commit, and `tools/build-dist.sh` skips a version whose zip already exists, so the later commits on the same version never reached the zip that went live on 2026-12-23. Live 1.64.0 therefore lacked: the city pages' next-three-days folding and tap-to-open questions (1.64.0 entry below), and the bar guide's tap-to-open questions from 1.63.2, whose `guide.css` and `class-cec-guide-faq.php` changes were merged into the 1.64.0 branch after its zip was built. No code changes here; this version's zip is built from the current source with `--force` and checked against it file by file.
+
+How verified: the zip's files compared with the repository (identical); `php -l` on every PHP file in the zip; tests on the kit from this source: `city-page-e2e.sh` 59/59, `guide-seo-e2e.sh` 32/32, `guide-banner-e2e.sh` 82/82 (run before this release, no code changed since). After install, live checked read-only: `city.js` has the folding code and the bar guide page has its questions in `<details>`.
+
 ## 1.64.0
 
 **City pages in the bar guide's style** (owner, 2026-12-23, about https://colandb.com/columbus-lgbtq-events/: "You need to redesign this page to have a better aesthetic and be more in line with the rest of the website ... The new Bar page is more the aesthetic we should have"). The six city pages (Columbus, Cincinnati, Cleveland, Dayton, Akron, Toledo) all use `[cec_city_page]`, so all six change together.
