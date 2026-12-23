@@ -17,6 +17,23 @@ class CEC_Ajax {
 		wp_send_json_success( array( 'html' => CEC_Shortcodes::render_month_html( $month, $year, 0, $location ) ) );
 	}
 
+	/**
+	 * Phone week view navigation (1.57.0): one week, by its first day.
+	 */
+	public static function calendar_week() {
+		nocache_headers();
+		check_ajax_referer( 'cec_frontend', 'nonce' );
+		$week = CEC_Phone_Week::clean_date( isset( $_POST['week'] ) ? sanitize_text_field( wp_unslash( $_POST['week'] ) ) : '' );
+		$start = CEC_Phone_Week::week_start( '' !== $week ? $week : date_i18n( 'Y-m-d' ) );
+		$location = CEC_Locations::filter_from( $_POST );
+		wp_send_json_success(
+			array(
+				'week' => $start,
+				'html' => CEC_Phone_Week::render( $start, $location ),
+			)
+		);
+	}
+
 	public static function filter_events() {
 		nocache_headers();
 		check_ajax_referer( 'cec_frontend', 'nonce' );

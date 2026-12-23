@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Community Events Calendar
  * Description: Member and admin-managed community events calendar with submissions, approval workflow, organizations & titleholders, recurring events, postponed/cancelled status, RSS/email subscriptions, volunteer inquiries, RSVP, and Elementor widgets. Shortcodes: [cec_calendar] month view, [cec_submit_org] organization/titleholder listing form, [cec_partner_orgs kind="organization|titleholder" limit="6" shuffle="yes" more="/organizations/"] listed groups grid, [cec_events view="grid|list"] filterable grid/list, [cec_upcoming count="8"] scrolling upcoming events, [cec_submit_event] front-end submission form, [cec_admin_dashboard] front-end approval dashboard for delegated Calendar Managers, [cec_my_events] lets a submitter manage their own events, [cec_login]/[cec_register] styled account forms, [cec_manage_submission] guest email-link editing, [cec_subscribe] email subscriptions to all events or specific organizations, [cec_volunteer_form] volunteer inquiry form. Full docs on the Events > Settings page.
- * Version: 1.56.0
+ * Version: 1.57.0
  * Author: RA Marketing
  * Text Domain: cec
  */
@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'CEC_VERSION', '1.56.0' );
+define( 'CEC_VERSION', '1.57.0' );
 define( 'CEC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CEC_URL', plugin_dir_url( __FILE__ ) );
 define( 'CEC_TABLE_RSVP', 'cec_rsvps' );
@@ -26,6 +26,7 @@ require_once CEC_DIR . 'includes/class-cec-recurrence.php';
 require_once CEC_DIR . 'includes/class-cec-event-helper.php';
 require_once CEC_DIR . 'includes/class-cec-week-link.php';
 require_once CEC_DIR . 'includes/class-cec-month-grid.php';
+require_once CEC_DIR . 'includes/class-cec-phone-week.php';
 require_once CEC_DIR . 'includes/class-cec-locations.php';
 require_once CEC_DIR . 'includes/class-cec-public-api.php';
 require_once CEC_DIR . 'includes/class-cec-meta-boxes.php';
@@ -165,6 +166,8 @@ final class CEC_Plugin {
 
 		add_action( 'wp_ajax_cec_calendar_month', array( 'CEC_Ajax', 'calendar_month' ) );
 		add_action( 'wp_ajax_nopriv_cec_calendar_month', array( 'CEC_Ajax', 'calendar_month' ) );
+		add_action( 'wp_ajax_cec_calendar_week', array( 'CEC_Ajax', 'calendar_week' ) );
+		add_action( 'wp_ajax_nopriv_cec_calendar_week', array( 'CEC_Ajax', 'calendar_week' ) );
 		add_action( 'wp_ajax_cec_filter_events', array( 'CEC_Ajax', 'filter_events' ) );
 		add_action( 'wp_ajax_nopriv_cec_filter_events', array( 'CEC_Ajax', 'filter_events' ) );
 		add_action( 'wp_ajax_cec_rsvp', array( 'CEC_RSVP', 'handle_ajax' ) );
@@ -263,6 +266,10 @@ final class CEC_Plugin {
 	}
 
 	public function enqueue_frontend() {
+		// Takes ad and click-tracking tags (utm_…, fbclid, …) out of the
+		// address bar (1.57.0), in the page head so the address is clean
+		// before anyone can copy it. No dependencies.
+		wp_enqueue_script( 'cec-clean-url', CEC_URL . 'assets/js/clean-url.js', array(), CEC_VERSION, false );
 		wp_enqueue_style( 'cec-frontend', CEC_URL . 'assets/css/frontend.css', array(), CEC_VERSION );
 		wp_enqueue_script( 'cec-frontend', CEC_URL . 'assets/js/frontend.js', array( 'jquery' ), CEC_VERSION, true );
 		wp_localize_script(
@@ -288,6 +295,9 @@ final class CEC_Plugin {
 				),
 			)
 		);
+
+		// Phone week view and the Week / Month switch (1.57.0).
+		wp_enqueue_script( 'cec-phone-week', CEC_URL . 'assets/js/phone-week.js', array( 'jquery', 'cec-frontend' ), CEC_VERSION, true );
 
 		wp_enqueue_style( 'cec-dashboard', CEC_URL . 'assets/css/dashboard.css', array( 'cec-frontend' ), CEC_VERSION );
 		wp_enqueue_script( 'cec-dashboard', CEC_URL . 'assets/js/dashboard.js', array( 'jquery', 'cec-frontend' ), CEC_VERSION, true );

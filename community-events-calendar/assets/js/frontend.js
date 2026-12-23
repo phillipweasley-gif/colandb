@@ -240,6 +240,8 @@
 		$wrap.find( '.cec-loc-clear' ).prop( 'hidden', ! ( f.cec_country || f.cec_region || f.cec_city ) );
 		locationUrl( f );
 		loadMonth( $wrap, $wrap.attr( 'data-month' ), $wrap.attr( 'data-year' ) );
+		// The phone week view (phone-week.js, 1.57.0) reloads too.
+		$wrap.trigger( 'cec:placechange' );
 	}
 
 	$( document ).on( 'change', '.cec-loc-select', function () {

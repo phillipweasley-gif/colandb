@@ -6,6 +6,23 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 
 ---
 
+## 1.57.0
+
+**Phones open on a week view; cleaner shared links; centered arrows** (owner, 2026-12-22, with phone screenshots: "is there a way to show a weekly view on mobile by default then the option to switch to monthly? This could be hard to engage with on a mobile device for accessibility", and the calendar link shared from Instagram carrying `utm_…&fbclid=…`).
+
+Builds on 1.56.0 (PR #108, event page search titles), merged into this branch; the two change different code.
+
+- **Week view on phones** (below 700px). The calendar now opens on one week, listed day by day (Sunday to Saturday, or Monday first if Events → Settings says so), with each event as a full card: title, time or dates, place. Today is marked. An event is listed once: on the day it starts, or on the week's first day ("day 3 of 4") when it started earlier, so a long weekend doesn't repeat on every row. Arrows move a week at a time and a "This week" button comes back. The Country / State / City filter applies to it.
+- **Week / Month switch** above it. Month shows the existing phone month grid, unchanged. The choice is kept in the visitor's own browser (localStorage, never sent anywhere), so someone who prefers the month gets it next time. Buttons are 44px tall, say which one is pressed (`aria-pressed`), and keyboard focus stays on the arrow pressed (or the week's title after "This week").
+- **Desktop is unchanged**: no switch, no week view; the month grid is the same apart from the arrows below.
+- **Month arrows are centered** in their round buttons. They were text arrows that sat low and to one side on phones; they are now drawn (SVG) and centered with the theme's button padding removed. Same arrows in the week view.
+- **Shorter shared links.** A small script (`assets/js/clean-url.js`, loaded in the page head on every page) takes ad and click tags (`utm_…`, `fbclid`, `gclid`, `igshid`, `msclkid`, Mailchimp's `mc_cid`/`mc_eid` and a few more) out of the address bar as the page opens, without a reload, so what people copy and pass on is just the page address. Real settings in the address (the place filter, `cec_date_range` week links, page ids, `#anchors`) stay. The site has no analytics, so nothing used those tags.
+- Code: new `CEC_Phone_Week` (`includes/class-cec-phone-week.php`), new AJAX action `cec_calendar_week`, new `assets/js/phone-week.js`; the month query moved into `CEC_Shortcodes::calendar_items()` (same query, now shared); `CEC_Month_Grid::day_entry()` and `render_phone_card()` made public for reuse. `frontend.js` only gains one line (tells the week view when the place filter changes).
+
+Not in the plugin (done in the site settings the same day): the Community Events page's share preview is now a branded "COL&B Community Calendar" image and title (Yoast social fields; the Google title is unchanged), and on phones the sign-in box sits below the calendar instead of above it (Elementor: that box's mobile order set to "end").
+
+Verified in the `tests/` kit: `php -l` on every changed PHP file, `node --check` on the JS; new `tests/phone-week-e2e.sh` 48/48 (server: week start and Monday-first, range labels, bad dates, each event once and on the right day, AJAX next / mid-week / bad date / place filter / empty week / bad nonce, script in the head; Chromium as iPhone 13 and 1366px desktop: week first, switch, 44px targets, no sideways scroll, arrows centered within 1px on phone and desktop, next week and back with focus, city filter reloads the week, Month remembered after reload, desktop unchanged, `utm_`/`fbclid` removed while `page_id`, `cec_city` and `#cal` stay, no JS errors); `calendar-e2e.sh` 73/73; `locations-e2e.sh` 36/36 (its phone check now taps Month first); `week-link-e2e.sh` 21/21; `upcoming-e2e.sh` 14/15, the one failure is its own "no plugin warnings" line, which also fails on `main` (see 1.55.0). `snap.php` before/after: the only month-view differences are the two arrow buttons (SVG instead of `&larr;`/`&rarr;`) and the new week view and switch in the wrapper, all intended.
+
 ## 1.56.0
 
 **Event pages easier to find in search** (owner, 2026-12-22: "I also need to optimize for SEO … on both the event pages, the website").

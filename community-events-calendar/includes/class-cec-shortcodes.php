@@ -23,9 +23,15 @@ class CEC_Shortcodes {
 		$location = CEC_Locations::filter_from( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification -- read-only view filter.
 
 		ob_start();
-		echo '<div class="cec-calendar-wrap" data-month="' . esc_attr( $month ) . '" data-year="' . esc_attr( $year ) . '">';
+		// data-phone-view (1.57.0): which view phones show, Week first.
+		// Desktop ignores it and always shows the month.
+		echo '<div class="cec-calendar-wrap" data-month="' . esc_attr( $month ) . '" data-year="' . esc_attr( $year ) . '" data-phone-view="week">';
 		echo CEC_Feeds::subscribe_links_html(); // phpcs:ignore
 		echo self::location_filter_html( $location ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside.
+		echo CEC_Phone_Week::switch_html(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside.
+		echo '<div class="cec-cal-weekview" aria-live="polite" aria-atomic="true" data-week="' . esc_attr( CEC_Phone_Week::week_start( date_i18n( 'Y-m-d' ) ) ) . '">';
+		echo CEC_Phone_Week::render( CEC_Phone_Week::week_start( date_i18n( 'Y-m-d' ) ), $location ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside.
+		echo '</div>';
 		// Month navigation replaces only this part, so the subscribe links
 		// and the filter stay put (before 1.49.0 the arrows replaced the
 		// whole wrapper and the subscribe links disappeared).
@@ -105,13 +111,27 @@ class CEC_Shortcodes {
 	 * the layout was split out in 1.26.0.
 	 */
 	public static function render_month_html( $month, $year, $preview_post_id = 0, $location = array() ) {
-		$location = wp_parse_args( $location, array( 'country' => '', 'region' => '', 'city' => '' ) );
 		$first_of_month = mktime( 0, 0, 0, $month, 1, $year );
+		$items          = self::calendar_items(
+			date( 'Y-m-01', $first_of_month ), // phpcs:ignore WordPress.DateTime.RestrictedFunctions
+			date( 'Y-m-t', $first_of_month ), // phpcs:ignore WordPress.DateTime.RestrictedFunctions
+			$preview_post_id,
+			$location
+		);
+		return CEC_Month_Grid::render( $month, $year, $items );
+	}
 
-		$range_start = date( 'Y-m-01 00:00:00', $first_of_month );
-		$range_end   = date( 'Y-m-t 23:59:59', $first_of_month );
-		$range_start_val = str_replace( ' ', 'T', substr( $range_start, 0, 16 ) );
-		$range_end_val   = str_replace( ' ', 'T', substr( $range_end, 0, 16 ) );
+	/**
+	 * Grid items (CEC_Month_Grid::item_from_event_data()) for every
+	 * published event overlapping $first_date..$last_date (Y-m-d, whole
+	 * days), filtered by place. Split out of render_month_html() in 1.57.0
+	 * so the phone week view (CEC_Phone_Week) uses the exact same query.
+	 */
+	public static function calendar_items( $first_date, $last_date, $preview_post_id = 0, $location = array() ) {
+		$location = wp_parse_args( $location, array( 'country' => '', 'region' => '', 'city' => '' ) );
+
+		$range_start_val = $first_date . 'T00:00';
+		$range_end_val   = $last_date . 'T23:59';
 
 		// Catches events that overlap this month even when they don't start in it
 		// (e.g. a multi-day event that started last month but runs into this one),
@@ -190,7 +210,7 @@ class CEC_Shortcodes {
 			$items[] = CEC_Month_Grid::item_from_event_data( $data, $preview_post_id && $data['id'] === $preview_post_id );
 		}
 
-		return CEC_Month_Grid::render( $month, $year, $items );
+		return $items;
 	}
 
 	public static function list_grid( $atts ) {
