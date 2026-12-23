@@ -325,6 +325,8 @@ class CEC_Venue_Guide {
 				'eyebrow'      => __( 'where are you heading tonight?', 'cec' ),
 				'title'        => __( 'Ohio\'s queer bars and spaces', 'cec' ),
 				'calendar_url' => home_url( '/community-events/' ),
+				'heading_tag'  => 'h2',
+				'intro'        => '',
 			),
 			$atts
 		);
@@ -353,8 +355,11 @@ class CEC_Venue_Guide {
 			}
 			$out .= self::card_html( $v, $kinds );
 		}
-		$out .= '</ul></div>';
-		return $out;
+		$out .= '</ul>';
+		// 1.62.0: schema.org ItemList for search and answer engines.
+		$name = '' !== trim( $atts['city'] ) ? sprintf( /* translators: %s: city */ __( 'LGBTQ+ bars and places in %s', 'cec' ), trim( $atts['city'] ) ) : __( 'LGBTQ+ bars and places', 'cec' );
+		$out .= CEC_Guide_Schema::tag( CEC_Guide_Schema::item_list( $venues, $name ) );
+		return $out . '</div>';
 	}
 
 	private static function card_html( $v, $kinds ) {

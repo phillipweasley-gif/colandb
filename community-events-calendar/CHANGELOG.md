@@ -6,13 +6,23 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 
 ---
 
-## 1.62.1
+## 1.63.1
 
 **Organizations page FAQ: groups with no city no longer show as "Elsewhere"** (found checking 1.62.0 on the live site: Ohio Petplay Alliance has a state but no city, so `[cec_orgs_faq]` said "COL&B lists … in Columbus, Cleveland, Cincinnati and Elsewhere" and asked "What … groups are in Elsewhere?").
 
 - Groups with a state but no city are now asked about as "Which leather, kink and BDSM groups cover all of Ohio?", after the city questions, and the first answer adds "Some groups cover all of Ohio." The city list names real cities only.
 
 How verified: php -l; `tests/org-faq-e2e.sh` 63/63 without Yoast (3 new checks for a statewide group: its own question, no "Elsewhere", placed after the cities). Only `CEC_Orgs_Faq_Shortcode` changed.
+## 1.63.0
+
+**Search and answer-engine data for the bar guide and each bar's page** (owner, 2026-12-23, after 1.60.0 went live: "We want to make sure this page and its listings are optimized for AEO & SEO also"). Version 1.63.0 because 1.61.0 (repeating calendar feeds) and 1.62.0 (organization page FAQs) are taken by other work in progress.
+
+- **Structured data (`CEC_Guide_Schema`).** The guide banner and the city pages' lists now carry a schema.org `ItemList` of the places, each as `BarOrPub`, `NightClub`, `Restaurant`, `Store` or `LocalBusiness` with name, venue page, address (state as a two-letter code), map link, outside/inside photos, the bar's own website and social links (`sameAs`), its guide text and its next events with full start times. No ratings or reviews: Google's reviews may not be stored or re-published as our data, so they stay out on purpose. Text is encoded so nothing in a name can end the data block early.
+- **Questions and answers (`[cec_guide_faq]`, `CEC_Guide_Faq`).** Written from the guide's own data so it stays true as places are added: "What LGBTQ+ bars are in <City>, Ohio?" for each city (names, kind and address), "Which Ohio LGBTQ+ bars have regular weekly nights?" (from the guide text), how to find what's on this week (calendar link) and how to get a bar or event added. Shown on the page and sent as `FAQPage` data, which answer engines and search read.
+- **Each listed bar's page (`CEC_Venue_Page`).** Was titled "<Bar> Archives" with no description. Now "<Bar> – LGBTQ+ bar in Columbus, OH: events & nights | COL&B", a description from its guide text, address and next event (155 characters at most), its outside photo as the share image, `LocalBusiness` data with its next events, and a header under the name: photo, kind and city, guide text, address with map link, the bar's links and "More Ohio LGBTQ+ bars in the guide" (back to its card). A Yoast title or description written for the venue still wins. Places not in the guide keep the page they had. New template action `cec_venue_header`.
+- **Guide heading options.** `heading_tag="h1"` for pages whose theme shows no title of their own (the live bar guide page has no H1), and `intro="…"` for a line under the heading.
+
+How verified: `php -l` on every changed PHP file. New `tests/guide-seo-e2e.sh`: 31/31 (ItemList on the banner and city lists, types per kind, address/state code/country, URL, map, photo, sameAs, description, next event start time with offset, positions, quotes and "</script>" handled, no ratings, unlisted left out; h1 and intro, other tags refused; FAQ per city biggest first, names with kind and address, weekly nights, calendar/submit links, escaping, FAQPage matches the visible questions; venue title, description, fallback, header, unlisted unchanged; over HTTP the title tag, meta description, LocalBusiness data in the head, header and CSS, unlisted page unchanged; no PHP warnings). Regression: `guide-banner-e2e.sh` 82/82 (its "weekly night once" check now ignores the new data block), `regional-e2e.sh` 47/47. Not checked: Yoast's output on the live site (the test kit has no Yoast; the filters are the same ones `CEC_Seo` uses for events since 1.56.0), checked read-only after release. Merged with 1.61.0 and 1.62.0 from `main` after they landed; no shared code changed, tests re-run after the merge.
 
 ## 1.62.0
 
