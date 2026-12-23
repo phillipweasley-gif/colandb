@@ -408,6 +408,42 @@ class CEC_Intake_API {
 		return $id;
 	}
 
+	/**
+	 * 1.59.0: changes a saved venue's name, address, city, state, country
+	 * or map link (only the keys given).
+	 *
+	 * @return true|WP_Error
+	 */
+	public static function update_venue( $id, $a ) {
+		$term = get_term( (int) $id, 'cec_venue' );
+		if ( ! $term || is_wp_error( $term ) ) {
+			return new WP_Error( 'cec_intake_venue', __( 'That venue doesn\'t exist.', 'cec' ) );
+		}
+		if ( isset( $a['name'] ) ) {
+			$name = trim( sanitize_text_field( (string) $a['name'] ) );
+			if ( '' === $name ) {
+				return new WP_Error( 'cec_intake_venue', __( 'A venue needs a name.', 'cec' ) );
+			}
+			$r = wp_update_term( $term->term_id, 'cec_venue', array( 'name' => $name ) );
+			if ( is_wp_error( $r ) ) {
+				return $r;
+			}
+		}
+		if ( isset( $a['map_url'] ) && '' !== $a['map_url'] && ! self::valid_url( (string) $a['map_url'] ) ) {
+			return new WP_Error( 'cec_intake_venue', __( 'map_url must be an http(s) link.', 'cec' ) );
+		}
+		foreach ( array( 'address' => 'cec_address', 'city' => 'cec_city', 'region' => 'cec_region', 'country' => 'cec_country' ) as $key => $meta ) {
+			if ( isset( $a[ $key ] ) ) {
+				update_term_meta( $term->term_id, $meta, sanitize_text_field( (string) $a[ $key ] ) );
+			}
+		}
+		if ( isset( $a['map_url'] ) ) {
+			update_term_meta( $term->term_id, 'cec_url', esc_url_raw( (string) $a['map_url'], array( 'http', 'https' ) ) );
+		}
+		CEC_Locations::flush_all();
+		return true;
+	}
+
 	private static function venue_words( $name ) {
 		$name  = strtolower( remove_accents( html_entity_decode( (string) $name, ENT_QUOTES, 'UTF-8' ) ) );
 		$name  = str_replace( array( '&', "'", '’' ), array( ' and ', '', '' ), $name );

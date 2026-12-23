@@ -42,6 +42,24 @@ class CEC_Ics_Import {
 	 */
 	public static function import( $raw, $author_id, $update_existing = false, $owner = array() ) {
 		$result = self::empty_result();
+		$parsed = self::parse_events( $raw );
+		$result['errors'] = $parsed['errors'];
+		foreach ( $parsed['events'] as $ev ) {
+			self::save_event( $ev, $author_id, $update_existing, $owner, $result );
+		}
+		return self::finish( $result );
+	}
+
+	/**
+	 * 1.59.0: reads an .ics file into normalized events without saving
+	 * anything (used by import() and by CEC_Feed_Sources).
+	 *
+	 * @return array{events:array[],errors:string[]} Each event: title,
+	 *         description, location, uid, organizer, url, start/end
+	 *         (DateTime, site time), all_day, timezone, repeats, price.
+	 */
+	public static function parse_events( $raw ) {
+		$result = array( 'events' => array(), 'errors' => array() );
 
 		$lines = self::unfold( $raw );
 		$events = self::split_vevents( $lines );
@@ -108,29 +126,23 @@ class CEC_Ics_Import {
 			// the event — this plugin's own .ics export already emits
 			// one (pointing at the event's own permalink), so reading it
 			// back on import is the natural counterpart.
-			self::save_event(
-				array(
-					'title'       => $title,
-					'description' => isset( $props['DESCRIPTION'] ) ? self::unescape_text( $props['DESCRIPTION']['value'] ) : '',
-					'location'    => isset( $props['LOCATION'] ) ? self::unescape_text( $props['LOCATION']['value'] ) : '',
-					'uid'         => isset( $props['UID'] ) ? trim( $props['UID']['value'] ) : '',
-					'organizer'   => $organizer_name,
-					'url'         => isset( $props['URL']['value'] ) ? esc_url_raw( trim( $props['URL']['value'] ) ) : '',
-					'start'       => $start_dt,
-					'end'         => $end_dt,
-					'all_day'     => $start_info['all_day'],
-					'timezone'    => ! empty( $props['DTSTART']['params']['TZID'] ) ? $props['DTSTART']['params']['TZID'] : '',
-					'repeats'     => ! empty( $props['RRULE'] ),
-					'price'       => null,
-				),
-				$author_id,
-				$update_existing,
-				$owner,
-				$result
+			$result['events'][] = array(
+				'title'       => $title,
+				'description' => isset( $props['DESCRIPTION'] ) ? self::unescape_text( $props['DESCRIPTION']['value'] ) : '',
+				'location'    => isset( $props['LOCATION'] ) ? self::unescape_text( $props['LOCATION']['value'] ) : '',
+				'uid'         => isset( $props['UID'] ) ? trim( $props['UID']['value'] ) : '',
+				'organizer'   => $organizer_name,
+				'url'         => isset( $props['URL']['value'] ) ? esc_url_raw( trim( $props['URL']['value'] ) ) : '',
+				'start'       => $start_dt,
+				'end'         => $end_dt,
+				'all_day'     => $start_info['all_day'],
+				'timezone'    => ! empty( $props['DTSTART']['params']['TZID'] ) ? $props['DTSTART']['params']['TZID'] : '',
+				'repeats'     => ! empty( $props['RRULE'] ),
+				'price'       => null,
 			);
 		}
 
-		return self::finish( $result );
+		return $result;
 	}
 
 	/**

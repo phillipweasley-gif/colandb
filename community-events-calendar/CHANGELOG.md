@@ -6,6 +6,18 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 
 ---
 
+## 1.59.0
+
+**Calendar feeds, a bar and venue guide, and city pages** (owner, 2026-12-23: COL&B should become the resource for local and regional events; "All six" steps of that plan. This release is steps 3, 5 and 6; step 1 was 1.58.0).
+
+- **Calendar feeds (Events → Calendar Feeds, `CEC_Feed_Sources`, `CEC_Feed_Sources_Admin`).** Add a group's or venue's public calendar link (.ics, https or webcal). Once a day the plugin reads each one and adds its upcoming events (next 60 days by default, at most 40 new per check) to the review queue as **pending**, linked to the feed's organization and venue, with a note naming the feed. It never publishes, so it never emails subscribers. Events the calendar already has (same day and a near-identical title, or the same link) are skipped and logged. A pending event the feed later changes is updated; anything already reviewed or published is left alone. Each feed can be paused, removed or checked now. The screen keeps a log of every check, skip and error (bad link, 404, a web page instead of a calendar), which is this job's error log in wp-admin.
+- **Bar and venue guide (`[cec_venue_guide]`, `CEC_Venue_Guide`).** Each venue's edit screen (Events → Venues) gets "Bar guide" fields: list in the guide, kind (bar, club, restaurant, store, community space, other), a short description, and website, Instagram and Facebook links (https only). The shortcode lists Ohio's listed places by city (`region=""` for every state, `city=` for one city), with address, map link, links and the next event there.
+- **City pages (`[cec_city_page city="Akron" region="Ohio"]`, `CEC_City_Pages`).** Upcoming in-person events in that city (45 days, a weekly series listed once and marked "Repeats"), a link to the full calendar filtered to the city, and the city's places from the guide.
+- **Intake route for venues:** `GET/POST cec/v1/intake/venues/<id>` reads and changes a venue's name, address, city, state, country, map link and guide fields, so Claude can fill the guide. Same permission as the other intake routes.
+- **.ics reading split out:** `CEC_Ics_Import::parse_events()` reads a calendar file without saving, used by the feed reader; the dashboard's .ics import works as before.
+
+How verified: php -l on every changed file. New `tests/regional-e2e.sh` on the real-WordPress kit: 47/47 (feeds: links refused/accepted, daily check scheduled, past/too-far/duplicate events left out, pending only, no email, org/venue/notes/links saved, second check adds nothing, pending edits updated, published left alone, 404 and web-page errors logged, pause/remove, admin page for admins only; guide: listing, grouping, filters, refused values, next event, CSS; city page: city filter, online and other cities left out, series once, calendar link, empty city; venue route: permissions, saves, 400/404). Regression on the kit: import-e2e 30/30, intake-rest-e2e 56/56, intake-repeat-e2e 26/26, calendar-e2e 75/75, telegram-intake-e2e 109/109. Month view untouched.
+
 ## 1.58.0
 
 **Claude can add repeating events (weekly or monthly) to the calendar** (owner, 2026-12-23: "All six" steps of the plan to make colandb.com the go-to Ohio events resource, starting with the weekly and monthly nights bars already run: "Southbend does bear happy hour on Wednesdays and Toolbox does leather happy hour on Thursdays. Other bars also have weekly events like Cavans, Club 20, Club diversity").
