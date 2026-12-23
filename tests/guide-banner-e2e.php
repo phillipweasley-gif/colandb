@@ -108,7 +108,8 @@ $l = do_shortcode( '[cec_venue_guide city="Columbus"]' );
 $check( 'city= keeps the plain list (city pages)', false !== strpos( $l, 'cec-guide-list' ) && false === strpos( $l, 'cec-gb-track' ) && false === strpos( $l, 'GB Queen City' ) );
 $check( 'layout="list" forces the list', false !== strpos( do_shortcode( '[cec_venue_guide layout="list"]' ), 'cec-guide-city' ) );
 $c = do_shortcode( '[cec_city_page city="Columbus" region="OH"]' );
-$check( 'city page still lists its bars as a list', false !== strpos( $c, 'Bars and places in Columbus' ) && false !== strpos( $c, 'cec-guide-list' ) && false === strpos( $c, 'cec-gb-track' ) );
+// 1.64.0: city pages show their bars as the guide's photo cards, one city, no city buttons.
+$check( 'city page shows its bars as photo cards', false !== strpos( $c, 'Bars and places in Columbus' ) && false !== strpos( $c, 'cec-gb-track' ) && false === strpos( $c, 'cec-gb-cities' ) );
 
 echo "== Call to action\n";
 $cta = do_shortcode( '[cec_guide_cta]' );

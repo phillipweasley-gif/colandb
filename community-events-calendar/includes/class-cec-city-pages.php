@@ -17,6 +17,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  * - Then a link to the full calendar filtered to the city
  *   (`calendar_url`, default /community-events/), and the city's places
  *   from the bar guide (CEC_Venue_Guide).
+ * - 1.64.0: drawn by CEC_City_Page_View in the bar guide's style. New
+ *   attributes: `title` (default "<City> LGBTQ+ events"), `eyebrow`,
+ *   `intro` (blank = the standard line, "no" = none), `heading_tag`
+ *   (h1 default, the theme shows no page title; or h2), `submit_url`
+ *   (default /submit-an-event-2/, blank hides the links) and `cta`
+ *   (yes/no, the COL&B call to action at the foot).
  */
 class CEC_City_Pages {
 
@@ -82,6 +88,13 @@ class CEC_City_Pages {
 				'count'        => 25,
 				'calendar_url' => home_url( '/community-events/' ),
 				'guide'        => 'yes',
+				// 1.64.0: header and call to action (CEC_City_Page_View).
+				'title'        => '',
+				'eyebrow'      => '',
+				'intro'        => '',
+				'heading_tag'  => 'h1',
+				'submit_url'   => home_url( '/submit-an-event-2/' ),
+				'cta'          => 'yes',
 			),
 			$atts
 		);
@@ -92,47 +105,7 @@ class CEC_City_Pages {
 		$region = CEC_Locations::region( (string) $atts['region'] );
 		$region = '' !== $region ? $region : trim( (string) $atts['region'] );
 		$events = self::events( $city, $region, $atts['days'], $atts['count'] );
-		CEC_Venue_Guide::enqueue();
-
-		$out  = '<div class="cec-city-page">';
-		/* translators: %s: city name */
-		$out .= '<h2 class="cec-city-heading">' . esc_html( sprintf( __( 'Coming up in %s', 'cec' ), $city ) ) . '</h2>';
-		if ( $events ) {
-			$out .= '<ul class="cec-city-events">';
-			foreach ( $events as $e ) {
-				$out .= '<li class="cec-city-event"><a class="cec-city-event-title" href="' . esc_url( $e['permalink'] ) . '">' . esc_html( $e['title_plain'] ) . '</a>';
-				$out .= '<span class="cec-city-event-when">' . esc_html( $e['when_display'] ) . '</span>';
-				if ( '' !== (string) $e['venue_name'] ) {
-					$out .= '<span class="cec-city-event-where">' . esc_html( html_entity_decode( $e['venue_name'], ENT_QUOTES, 'UTF-8' ) ) . '</span>';
-				}
-				if ( $e['repeats'] ) {
-					$out .= '<span class="cec-city-event-repeats">' . esc_html__( 'Repeats', 'cec' ) . '</span>';
-				}
-				$out .= '</li>';
-			}
-			$out .= '</ul>';
-		} else {
-			/* translators: %s: city name */
-			$out .= '<p class="cec-city-none">' . esc_html( sprintf( __( 'Nothing on the calendar in %s yet. Know of something? Send it in on the calendar page.', 'cec' ), $city ) ) . '</p>';
-		}
-		$link = add_query_arg(
-			array(
-				'cec_country' => 'United States',
-				'cec_region'  => $region,
-				'cec_city'    => $city,
-			),
-			$atts['calendar_url']
-		);
-		/* translators: %s: city name */
-		$out .= '<p class="cec-city-more"><a class="cec-btn" href="' . esc_url( $link ) . '">' . esc_html( sprintf( __( 'See %s on the full calendar', 'cec' ), $city ) ) . '</a></p>';
-		if ( 'yes' === $atts['guide'] ) {
-			$places = CEC_Venue_Guide::listed( array( 'region' => $region, 'city' => $city ) );
-			if ( $places ) {
-				/* translators: %s: city name */
-				$out .= '<h2 class="cec-city-heading">' . esc_html( sprintf( __( 'Bars and places in %s', 'cec' ), $city ) ) . '</h2>';
-				$out .= CEC_Venue_Guide::shortcode( array( 'region' => $region, 'city' => $city, 'heading' => 'no', 'layout' => 'list' ) );
-			}
-		}
-		return $out . '</div>';
+		$places = 'yes' === $atts['guide'] ? CEC_Venue_Guide::listed( array( 'region' => $region, 'city' => $city ) ) : array();
+		return CEC_City_Page_View::render( $city, $region, $events, $places, $atts );
 	}
 }

@@ -1,0 +1,144 @@
+/*
+ * City pages (1.64.0): /<city>-lgbtq-events/ in the bar guide's look.
+ * Loaded after guide.css, whose colours (--cec-*) and buttons it reuses.
+ * COL&B colours: Hot Pink #FF50D7, Electric Lime #E1F577, Night Plum
+ * #15121F, Soft White #F5F4F7, Deep Rose #CC3366.
+ */
+.cec-city-page, .colb-city-faq {
+	--cec-pink: #FF50D7; --cec-lime: #E1F577; --cec-plum: #15121F; --cec-soft: #F5F4F7; --cec-rose: #CC3366;
+	--cec-wide: min(1200px, calc(100vw - 32px));
+	position: relative; width: var(--cec-wide); max-width: none !important; margin-left: 0 !important; margin-right: 0 !important;
+	left: 50%; transform: translateX(-50%); box-sizing: border-box;
+	font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--cec-soft);
+}
+/* The page's own transform makes the nested full-width blocks line up with it. */
+.cec-city-page .cec-gb, .cec-city-page .cec-cta { left: auto; transform: none; width: 100%; }
+.cec-city-page .cec-cta { max-width: 1100px !important; margin-left: auto !important; margin-right: auto !important; }
+
+/* Header */
+.cec-city-hero {
+	position: relative; overflow: hidden; text-align: center; margin: 8px 0 44px; padding: clamp(32px, 6vw, 64px) clamp(18px, 5vw, 56px);
+	border-radius: 16px; border: 1px solid rgba(245, 244, 247, .08);
+	background:
+		radial-gradient(circle at 85% 10%, rgba(225, 245, 119, .16), transparent 45%),
+		radial-gradient(circle at 10% 95%, rgba(255, 80, 215, .28), transparent 55%),
+		linear-gradient(160deg, #2a1838 0%, var(--cec-plum) 60%, #0b0a10 100%);
+}
+.cec-city-title, .cec-city-heading {
+	font-family: Montserrat, Inter, system-ui, sans-serif; font-weight: 800; color: var(--cec-soft); line-height: 1.08; letter-spacing: -.01em;
+}
+.cec-city-title { font-size: clamp(2.1rem, 5.4vw, 3.6rem); margin: 0; }
+.cec-city-intro { max-width: 720px; margin: 16px auto 0; font-size: 1.08rem; line-height: 1.55; color: var(--cec-soft); opacity: .9; }
+.cec-city-intro a, .colb-city-faq a { color: var(--cec-pink); }
+.cec-city-stats { margin: 18px 0 0; font-size: .95rem; color: var(--cec-soft); opacity: .85; }
+.cec-city-stats strong { color: var(--cec-lime); font-weight: 800; font-size: 1.1em; }
+.cec-city-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 24px 0 0; }
+.cec-city-page a.cec-gb-btn { display: inline-block; text-transform: none; letter-spacing: 0; font-size: 1rem; background: var(--cec-pink); color: var(--cec-plum) !important; font-weight: 700; text-decoration: none !important; border-radius: 8px; padding: 12px 22px; }
+.cec-city-page a.cec-gb-btn:hover { background: var(--cec-lime); }
+.cec-city-page a.cec-gb-btn-ghost { display: inline-block; font-size: 1rem; color: var(--cec-soft) !important; border: 1px solid rgba(245, 244, 247, .35); border-radius: 8px; padding: 11px 20px; text-decoration: none !important; }
+.cec-city-page a.cec-gb-btn-ghost:hover { border-color: var(--cec-lime); color: var(--cec-lime) !important; }
+
+/* Section heads */
+.cec-city-section { max-width: 980px; margin: 0 auto 3.5em; }
+.cec-city-section-head { text-align: center; margin-bottom: 18px; }
+.cec-city-heading { font-size: clamp(1.8rem, 4.2vw, 3rem); margin: 0; }
+
+/* Quick filters reuse the bar guide's city buttons. */
+.cec-city-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 0 0 26px; }
+.cec-city-filters[hidden], .cec-city-day[hidden], .cec-city-event[hidden], .cec-city-filter-none[hidden] { display: none; }
+.cec-city-filter-none { text-align: center; opacity: .8; }
+
+/* Days */
+.cec-city-page .cec-city-days { list-style: none; margin: 0; padding: 0; display: grid; gap: 26px; }
+.cec-city-day { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 18px; align-items: start; margin: 0; padding: 0; }
+.cec-city-date {
+	position: sticky; top: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+	padding: 10px 0 12px; border-radius: 12px; background: #1b1726; border: 1px solid rgba(245, 244, 247, .1); line-height: 1;
+}
+.cec-city-date-dow { font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--cec-lime); }
+.cec-city-date-num { font-family: Montserrat, Inter, sans-serif; font-weight: 900; font-size: 2.2rem; color: var(--cec-pink); margin: 6px 0 4px; }
+.cec-city-date-mon { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; opacity: .8; }
+.cec-city-page .screen-reader-text { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(1px, 1px, 1px, 1px); white-space: nowrap; }
+
+/* Days after the first three fold into a row (assets/js/city.js). The row
+ * shows only on those later days and only under the All filter; once
+ * opened it stays as a slim bar to fold the day again. */
+.cec-city-day-toggle { display: none; }
+.cec-city-day.can-fold .cec-city-day-toggle {
+	appearance: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; box-sizing: border-box;
+	margin: 0 0 10px; padding: 10px 16px; border: 1px solid rgba(245, 244, 247, .12); border-radius: 10px; background: transparent;
+	color: var(--cec-soft); font: inherit; font-size: .95rem; text-align: left; cursor: pointer; transition: border-color .15s, background-color .15s;
+}
+.cec-city-day.is-folded .cec-city-day-toggle { margin: 0; min-height: 84px; background: #1b1726; font-weight: 600; font-size: 1.02rem; }
+.cec-city-day.can-fold:not(.is-folded) .cec-city-day-toggle { opacity: .75; }
+.cec-city-day-toggle:hover { border-color: var(--cec-pink); opacity: 1 !important; }
+.cec-city-day-toggle:focus-visible { outline: 3px solid var(--cec-lime); outline-offset: 2px; }
+.cec-city-day-body { min-width: 0; }
+.cec-city-day-toggle-text { flex: 1 1 auto; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cec-city-day-toggle-count { color: var(--cec-pink); font-weight: 700; }
+.cec-city-day-toggle-names { font-weight: 400; font-size: .9rem; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cec-city-day.can-fold:not(.is-folded) .cec-city-day-toggle-names { display: none; }
+.cec-city-day-toggle-icon { flex: none; width: 10px; height: 10px; margin: 0 4px 4px 0; border-right: 2px solid var(--cec-pink); border-bottom: 2px solid var(--cec-pink); transform: rotate(-135deg); transition: transform .2s ease; }
+.cec-city-day.is-folded .cec-city-day-toggle-icon { transform: rotate(45deg); margin-bottom: 4px; }
+.cec-city-events[hidden] { display: none !important; }
+
+/* Event cards (override the 1.59.0 list in guide.css) */
+.cec-city-page .cec-city-events { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
+.cec-city-page .cec-city-event { display: block; border: 0; padding: 0; margin: 0; border-radius: 12px; }
+.cec-city-event-link {
+	display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 0; height: 100%; border-radius: 12px; overflow: hidden;
+	background: #1b1726; color: var(--cec-soft) !important; text-decoration: none !important;
+	box-shadow: 0 0 0 1px rgba(245, 244, 247, .08); transition: transform .2s, box-shadow .2s;
+}
+.cec-city-event-link:hover { transform: translateY(-2px); box-shadow: 0 0 0 2px var(--cec-pink); }
+.cec-city-event-link:focus-visible, .cec-city-filter:focus-visible { outline: 3px solid var(--cec-lime); outline-offset: 2px; }
+.cec-city-event-media { position: relative; min-height: 112px; background: var(--cec-plum); }
+.cec-city-event-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cec-city-event-fallback {
+	position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+	font-family: Montserrat, Inter, sans-serif; font-weight: 900; font-size: 1.35rem; letter-spacing: -.03em; color: var(--cec-pink);
+	background: radial-gradient(circle at 30% 20%, rgba(225, 245, 119, .18), transparent 55%), linear-gradient(160deg, #2a1838, var(--cec-plum));
+}
+.cec-city-event-fallback span { color: var(--cec-lime); }
+.cec-city-event-body { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 14px 16px; min-width: 0; }
+.cec-city-page .cec-city-event-when { font-size: .82rem; font-weight: 700; color: var(--cec-pink); opacity: 1; text-transform: uppercase; letter-spacing: .04em; }
+.cec-city-page .cec-city-event-title { font-family: Montserrat, Inter, sans-serif; font-weight: 800; font-size: 1.08rem; line-height: 1.22; color: var(--cec-soft); flex: none; }
+.cec-city-event-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: .88rem; }
+.cec-city-page .cec-city-event-where { opacity: .85; }
+.cec-city-event-price { font-size: .74rem; font-weight: 600; border-radius: 999px; padding: 1px 8px; background: rgba(245, 244, 247, .1); }
+.cec-city-page .cec-city-event-repeats { margin-left: 0; opacity: 1; }
+
+.cec-city-page .cec-city-more { text-align: center; margin: 30px 0 0; }
+.cec-city-none { text-align: center; padding: 28px 20px; border-radius: 12px; background: #1b1726; border: 1px dashed rgba(245, 244, 247, .2); }
+.cec-city-none p { margin: 0 0 12px; }
+.cec-city-none p:last-child { margin: 0; }
+
+/* The page's own questions and answers (a block under the shortcode). */
+.colb-city-faq { max-width: none; margin: 1em 0 3em; }
+.colb-city-faq > * { max-width: 900px; margin-left: auto !important; margin-right: auto !important; }
+.colb-city-faq h2 { font-family: Montserrat, Inter, system-ui, sans-serif; font-weight: 800; color: var(--cec-soft); font-size: clamp(1.6rem, 3.4vw, 2.4rem); line-height: 1.12; text-align: center; margin-bottom: 24px; }
+.colb-city-faq h3 { font-family: Inter, system-ui, sans-serif; font-size: 1.12rem; font-weight: 700; color: var(--cec-lime); line-height: 1.35; margin-top: 0; margin-bottom: 6px; padding-top: 18px; border-top: 1px solid rgba(245, 244, 247, .14); }
+.colb-city-faq p { color: var(--cec-soft); line-height: 1.6; margin-top: 0; margin-bottom: 18px; opacity: .92; }
+.colb-city-faq > p:last-child { font-size: .88rem; opacity: .65; text-align: center; padding-top: 10px; }
+
+/* Tap-to-open questions: assets/js/city.js gives the block the bar guide's
+ * <details class="cec-faq-item"> markup, styled by guide.css (.cec-faq). */
+.colb-city-faq.is-accordion { margin-left: 0 !important; margin-right: 0 !important; max-width: none; }
+.colb-city-faq.is-accordion h3.cec-faq-q { border-top: 0; padding-top: 0; margin: 0; }
+.colb-city-faq .cec-faq-a p { margin-bottom: 10px; }
+
+@media (max-width: 760px) {
+	.cec-city-hero { border-radius: 12px; margin-bottom: 32px; }
+	.cec-city-day { grid-template-columns: 1fr; gap: 10px; }
+	.cec-city-date { position: static; flex-direction: row; justify-content: flex-start; gap: 8px; padding: 0; background: none; border: 0; }
+	.cec-city-date-num { font-size: 1.4rem; margin: 0; }
+	.cec-city-date-dow, .cec-city-date-mon { font-size: .9rem; }
+	.cec-city-event-link { grid-template-columns: 92px minmax(0, 1fr); }
+	.cec-city-day.is-folded .cec-city-day-toggle { min-height: 0; }
+	.cec-city-event-media { min-height: 100px; }
+	.cec-city-filters { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding-bottom: 4px; scrollbar-width: none; }
+	.cec-city-filters .cec-gb-city { flex: 0 0 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.cec-city-event-link, .cec-city-day-toggle-icon { transition: none; }
+}
