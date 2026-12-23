@@ -93,7 +93,7 @@ $check( 'no photo -> colour panel with initials ("The" skipped)', false !== strp
 $check( 'card shows kind, city and next date', false !== strpos( $g, 'cec-gb-card-kind">Nightclub<' ) && false !== strpos( $g, 'cec-gb-card-city">Columbus<' ) && false !== strpos( $g, 'cec-gb-card-next">Next: ' ) );
 $check( 'cards link to the venue page (works without JavaScript)', false !== strpos( $g, 'href="' . esc_url( get_term_link( $a1 ) ) . '"' ) );
 $dpos = strpos( $g, 'class="cec-gb-panel"' );
-$det  = substr( $g, $dpos );
+$det  = substr( $g, $dpos, strpos( $g, 'application/ld+json' ) - $dpos );
 $check( 'a hidden details card per place', 3 === substr_count( $det, '<article class="cec-gb-detail"' ) && 3 === substr_count( $det, ' hidden tabindex="-1"' ) );
 $check( 'details card uses the inside photo', 1 === preg_match( '#cec-gb-detail-media"><img src="[^"]+" alt="Inside GB Leather Lounge"#', $det ) );
 $check( 'details: summary, address, links', false !== strpos( $det, 'Leather bar with bear night.' ) && false !== strpos( $det, '1 Main St, Columbus' ) && false !== strpos( $det, 'https://instagram.com/gb' ) );

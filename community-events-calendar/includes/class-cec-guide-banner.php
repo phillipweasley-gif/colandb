@@ -48,7 +48,13 @@ class CEC_Guide_Banner {
 		if ( '' !== trim( (string) $atts['eyebrow'] ) ) {
 			$out .= '<p class="cec-gb-eyebrow">' . esc_html( $atts['eyebrow'] ) . '</p>';
 		}
-		$out .= '<h2 class="cec-gb-title">' . esc_html( $atts['title'] ) . '</h2>';
+		// 1.63.0: heading="h1" when the page shows no title of its own (search
+		// engines read the H1 as the page's main topic), and an intro line.
+		$tag  = in_array( $atts['heading_tag'] ?? 'h2', array( 'h1', 'h2' ), true ) ? $atts['heading_tag'] : 'h2';
+		$out .= '<' . $tag . ' class="cec-gb-title">' . esc_html( $atts['title'] ) . '</' . $tag . '>';
+		if ( '' !== trim( (string) ( $atts['intro'] ?? '' ) ) ) {
+			$out .= '<p class="cec-gb-intro">' . esc_html( $atts['intro'] ) . '</p>';
+		}
 		$out .= '</header>';
 
 		if ( count( $cities ) > 1 ) {
@@ -64,8 +70,10 @@ class CEC_Guide_Banner {
 		$out .= '<button type="button" class="cec-gb-arrow cec-gb-prev" aria-label="' . esc_attr__( 'Scroll back', 'cec' ) . '" hidden><span aria-hidden="true">&#8249;</span></button>';
 		$out .= '<ul class="cec-gb-track" aria-label="' . esc_attr__( 'Bars and places', 'cec' ) . '">';
 		$details = '';
+		$events  = array();
 		foreach ( $venues as $v ) {
 			$next     = CEC_Venue_Guide::upcoming( $v['id'], 4 );
+			$events[ $v['id'] ] = $next;
 			$out     .= self::card( $v, $kinds, $next );
 			$details .= self::detail( $v, $kinds, $next );
 		}
@@ -75,6 +83,8 @@ class CEC_Guide_Banner {
 
 		$out .= '<div class="cec-gb-panel" aria-live="polite">' . $details . '</div>';
 		$out .= '<p class="cec-gb-all"><a class="cec-gb-btn" href="' . esc_url( $atts['calendar_url'] ) . '">' . esc_html__( 'See every event on the calendar', 'cec' ) . '</a></p>';
+		// 1.62.0: the whole list as schema.org data for search and answer engines.
+		$out .= CEC_Guide_Schema::tag( CEC_Guide_Schema::item_list( $venues, wp_strip_all_tags( (string) $atts['title'] ), $events ) );
 		return $out . '</section>';
 	}
 

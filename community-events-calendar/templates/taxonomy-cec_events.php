@@ -27,6 +27,15 @@ $editing = $is_org && CEC_Org_Editor::is_editing( $term );
 				<p><a href="<?php echo esc_url( $org_url ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $org_url ); ?> &rarr;</a></p>
 			<?php endif; ?>
 			<?php if ( $term->description ) : ?><p><?php echo esc_html( $term->description ); ?></p><?php endif; ?>
+			<?php
+			/**
+			 * Extra details under a venue's or type's name (1.63.0: bar guide
+			 * details for listed venues, CEC_Venue_Page).
+			 *
+			 * @param WP_Term $term
+			 */
+			do_action( 'cec_' . ( 'cec_venue' === $term->taxonomy ? 'venue' : 'term' ) . '_header', $term );
+			?>
 		</header>
 		<?php endif; ?>
 
