@@ -84,21 +84,18 @@ class CEC_Guide_Schema {
 		if ( $same ) {
 			$out['sameAs'] = $same;
 		}
+		// Each upcoming event as full Event data (1.67.1). Google reads every
+		// nested Event as its own rich-result item, and the old name/url/start
+		// stubs were flagged as invalid ("Missing field location") on the city
+		// pages and the bar guide. Same data as the event's own page.
 		$ev = array();
 		foreach ( $events as $e ) {
-			$item = array(
-				'@type'     => 'Event',
-				'name'      => $e['title_plain'],
-				'url'       => $e['permalink'],
-				'startDate' => '',
-			);
-			$dt = CEC_Event_Helper::local_datetime( $e['start_raw'], $e['timezone'] );
-			if ( $dt ) {
-				$item['startDate'] = $dt->format( 'c' );
+			if ( ! CEC_Event_Helper::local_datetime( $e['start_raw'], $e['timezone'] ) ) {
+				continue;
 			}
-			if ( '' !== $item['startDate'] ) {
-				$ev[] = $item;
-			}
+			$item = CEC_Event_Helper::event_schema( $e );
+			unset( $item['@context'] );
+			$ev[] = $item;
 		}
 		if ( $ev ) {
 			$out['event'] = $ev;

@@ -6,6 +6,16 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 
 ---
 
+## 1.67.1
+
+**Fix: Google flagged 66 events as invalid on the city pages and bar guide** (Search Console email to the owner, 2026-12-24: "Missing field location" as a critical Events issue, plus missing endDate, eventStatus, organizer and description; first detected 2026-12-23, all on /columbus-lgbtq-events/, /cleveland-lgbtq-events/ and the other city pages).
+
+- **Cause:** since 1.63.0 the bar guide's place data (`CEC_Guide_Schema::business()`, used by the city pages, the bar guide banner and venue pages) listed each place's next events as bare `Event` stubs: name, URL and start time only. Google reads every nested `Event` as its own rich-result item, so each stub was "invalid" for having no location.
+- **Fix:** each nested event is now the same full Event data its own page prints (`CEC_Event_Helper::event_schema()`, without `@context`): location with the venue's PostalAddress, end date when known, status, attendance mode, description, image, offers and organizer where they exist. Events with no start date are still left out.
+- **Error log:** nothing here runs in the background or can fail out of sight, so no new log screen.
+
+How verified: `php -l`. `tests/guide-seo-e2e.sh` 34/34 (new: the nested event has its venue as a Place with address, end date, status, description, its own URL and no `@context`). Regression: `tests/guide-banner-e2e.sh` 82/82; `tests/city-page-e2e.sh` 57/59, the same 2 failures on `main` without this change ("page loads with city CSS and script", "page FAQ block kept after the shortcode", a test-kit setup issue unrelated to the data). Month view not touched.
+
 ## 1.67.0
 
 **Event pages tell Google their questions, and stop naming COL&B as the organizer of events it only lists** (owner, 2026-12-23: "Claw would be the most important because it's a local event"; the CLAW 2027 page had questions on the page but no FAQ data for search, unlike the Columbus, bar guide and Organizations pages).

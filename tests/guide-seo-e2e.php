@@ -26,6 +26,7 @@ CEC_Venue_Photos::set( $a, 'exterior', $att, 'https://instagram.com/p/gs' );
 $e = wp_insert_post( array( 'post_type' => 'cec_event', 'post_status' => 'publish', 'post_title' => 'GS Bear Night', 'post_content' => 'x' ) );
 update_post_meta( $e, '_cec_start', gmdate( 'Y-m-d', strtotime( current_time( 'Y-m-d' ) . ' +3 days' ) ) . 'T21:00' );
 update_post_meta( $e, '_cec_timezone', 'America/New_York' );
+update_post_meta( $e, '_cec_end', gmdate( 'Y-m-d', strtotime( current_time( 'Y-m-d' ) . ' +3 days' ) ) . 'T23:30' );
 wp_set_object_terms( $e, array( $a ), 'cec_venue' );
 
 echo "== ItemList on the guide\n";
@@ -38,6 +39,9 @@ $check( 'bar is BarOrPub, club NightClub, store Store', 'BarOrPub' === ( $s['@ty
 $check( 'address with state code and country', '10 High St' === $s['address']['streetAddress'] && 'Columbus' === $s['address']['addressLocality'] && 'OH' === $s['address']['addressRegion'] && 'US' === $s['address']['addressCountry'] );
 $check( 'url, map, photo, own links, description', $s['url'] === get_term_link( $a ) && 'https://maps.example/gs' === $s['hasMap'] && 1 === count( $s['image'] ) && array( 'https://gs.example', 'https://instagram.com/gs' ) === $s['sameAs'] && 'Leather night Thursdays.' === $s['description'] );
 $check( 'next event with a full start date', 'GS Bear Night' === $s['event'][0]['name'] && 1 === preg_match( '/^\d{4}-\d\d-\d\dT21:00:00-0[45]:00$/', $s['event'][0]['startDate'] ) );
+$ev0 = $s['event'][0] ?? array();
+$check( 'nested event is full Event data: venue as its location (1.67.1)', 'Place' === ( $ev0['location']['@type'] ?? '' ) && 'GS Saloon' === ( $ev0['location']['name'] ?? '' ) && 'Columbus' === ( $ev0['location']['address']['addressLocality'] ?? '' ) );
+$check( '...with end date, status, description, url and no @context', ! empty( $ev0['endDate'] ) && 'https://schema.org/EventScheduled' === ( $ev0['eventStatus'] ?? '' ) && isset( $ev0['description'] ) && get_permalink( $e ) === ( $ev0['url'] ?? '' ) && ! isset( $ev0['@context'] ) );
 $check( 'positions follow the page order', 1 === $l['itemListElement'][0]['position'] && 'Columbus' === $l['itemListElement'][0]['item']['address']['addressLocality'] );
 $check( 'quotes and & in a name survive as data', isset( $items['GS Club "Q" & Co'] ) );
 $check( '"</script>" in text cannot end the data early', false === strpos( CEC_Guide_Schema::tag( array( 'name' => 'a</script><b>' ) ), '</script><b>' ) );
