@@ -1,8 +1,10 @@
 <?php
 /**
  * The weekly roundup post (0.7.0): every event in a feed's area for the
- * coming week, by day, each with its time, linked title and place, then a
- * link to the calendar. Owner, 2026-12-27, asked how events already on
+ * coming week, then a link to the calendar. Since 0.9.0 grouped by city
+ * (A–Z, online last), each city's events in date order with the day, time,
+ * linked title and venue (owner, 2026-12-27: "I feel like it should be
+ * sorted by city and then date"). Owner, 2026-12-27, asked how events already on
  * the calendar get to Telegram ("Do we have a once a week post for events
  * for the coming week?") and chose a weekly roundup post.
  *
@@ -25,18 +27,14 @@ final class CTI_Announce_Roundup_Format {
 		$head = '🗓 <b>' . CTI_Announce_Format::esc( $feed['label'] . ' events this week' ) . '</b>' . "\n" . CTI_Announce_Format::esc( self::range( $from, $to ) );
 		$foot = '🔗 <a href="' . CTI_Announce_Format::esc( CTI_Announce_Config::link( $feed ) ) . '">Full calendar on ' . CTI_Announce_Format::esc( self::domain() ) . '</a>' . "\n" . 'New events are posted here as they are added.' . self::support_line();
 
-		// Units that are never split: each day's first event carries the
-		// day's heading with it.
+		// Units that are never split: each city's first event carries the
+		// city's heading with it.
 		$units = array();
-		$day   = '';
-		foreach ( $events as $e ) {
-			$this_day = substr( (string) $e['start_raw'], 0, 10 );
-			$line     = self::line( $e );
-			if ( $this_day !== $day ) {
-				$day  = $this_day;
-				$line = "\n" . '<b>' . CTI_Announce_Format::esc( date_i18n( 'l, F j', strtotime( $e['start_raw'] ) ) ) . '</b>' . "\n" . $line;
+		foreach ( self::by_city( $events ) as $city => $list ) {
+			foreach ( $list as $i => $e ) {
+				$line    = self::line( $e );
+				$units[] = 0 === $i ? "\n" . '<b>📍 ' . CTI_Announce_Format::esc( $city ) . '</b>' . "\n" . $line : $line;
 			}
-			$units[] = $line;
 		}
 
 		$messages = array();
@@ -47,7 +45,7 @@ final class CTI_Announce_Roundup_Format {
 			$size      = CTI_Announce_Format::visible_length( ( $first ? $head : self::continued( $head ) ) . "\n" . $candidate . "\n\n" . $foot );
 			if ( '' !== $body && $size > CTI_Announce_Format::TEXT_LIMIT ) {
 				$messages[] = ( $first ? $head : self::continued( $head ) ) . "\n" . $body;
-				$body       = self::day_again( $unit, $body );
+				$body       = self::heading_again( $unit, $body );
 				continue;
 			}
 			$body = $candidate;
@@ -72,12 +70,55 @@ final class CTI_Announce_Roundup_Format {
 		return "\n\n" . '💜 ' . CTI_Announce_Format::esc( $text ) . ' <a href="' . CTI_Announce_Format::esc( $url ) . '">Find support and crisis lines</a>';
 	}
 
-	/** "• 7:00 pm  Title — Venue, City" (title linked to its page). */
+	/**
+	 * Events grouped by city: cities A–Z, then "Online", then events with
+	 * no city; each city's events in date and time order.
+	 *
+	 * @return array[] City name => events.
+	 */
+	public static function by_city( $events ) {
+		$groups = array();
+		foreach ( $events as $e ) {
+			$online = isset( $e['location_mode'] ) && 'online' === $e['location_mode'];
+			$city   = $online ? 'Online' : trim( isset( $e['city'] ) ? (string) $e['city'] : '' );
+			$city   = '' !== $city ? $city : 'Other places';
+			// The same city spelled in different cases is one group.
+			foreach ( array_keys( $groups ) as $k ) {
+				if ( 0 === strcasecmp( $k, $city ) ) {
+					$city = $k;
+					break;
+				}
+			}
+			$groups[ $city ][] = $e;
+		}
+		uksort(
+			$groups,
+			static function ( $a, $b ) {
+				$rank = static function ( $c ) {
+					return 'Other places' === $c ? 2 : ( 'Online' === $c ? 1 : 0 );
+				};
+				return $rank( $a ) - $rank( $b ) ?: strcasecmp( $a, $b );
+			}
+		);
+		foreach ( $groups as &$list ) {
+			usort(
+				$list,
+				static function ( $a, $b ) {
+					return strcmp( (string) $a['start_raw'], (string) $b['start_raw'] );
+				}
+			);
+		}
+		unset( $list );
+		return $groups;
+	}
+
+	/** "• Tue, Dec 29 · 7:00 pm  Title — Venue" (title linked to its page). */
 	public static function line( $e ) {
 		$title = '' !== (string) $e['title_plain'] ? $e['title_plain'] : $e['title'];
-		$out   = '• <b>' . CTI_Announce_Format::esc( self::time( $e ) ) . '</b> <a href="' . CTI_Announce_Format::esc( $e['permalink'] ) . '">' . CTI_Announce_Format::esc( $title ) . '</a>';
-		$where = self::where( $e );
-		return $out . ( '' !== $where ? ' — ' . CTI_Announce_Format::esc( $where ) : '' );
+		$when  = date_i18n( 'D, M j', strtotime( $e['start_raw'] ) ) . ' · ' . self::time( $e );
+		$out   = '• <b>' . CTI_Announce_Format::esc( $when ) . '</b> <a href="' . CTI_Announce_Format::esc( $e['permalink'] ) . '">' . CTI_Announce_Format::esc( $title ) . '</a>';
+		$venue = self::venue( $e );
+		return $out . ( '' !== $venue ? ' — ' . CTI_Announce_Format::esc( $venue ) : '' );
 	}
 
 	/** "7:00 pm", "All day" or "Times vary". */
@@ -92,18 +133,17 @@ final class CTI_Announce_Roundup_Format {
 		return date_i18n( 'g:i a', strtotime( $e['start_raw'] ) );
 	}
 
-	/** "Venue, City", "City" or "Online". */
-	private static function where( $e ) {
+	/** The venue's name, '' when there's no saved venue or it's online (the city heading says where). */
+	private static function venue( $e ) {
 		if ( isset( $e['location_mode'] ) && 'online' === $e['location_mode'] ) {
-			return 'Online';
+			return '';
 		}
 		$venue   = isset( $e['venue_name'] ) ? html_entity_decode( (string) $e['venue_name'], ENT_QUOTES | ENT_HTML5, 'UTF-8' ) : '';
 		$address = isset( $e['address'] ) ? (string) $e['address'] : '';
 		if ( '' !== $address && 0 === strcasecmp( trim( $venue ), trim( $address ) ) ) {
 			$venue = ''; // No saved venue: the calendar shows the address as its name.
 		}
-		$city = isset( $e['city'] ) ? (string) $e['city'] : '';
-		return implode( ', ', array_filter( array( trim( $venue ), $city ) ) );
+		return trim( $venue );
 	}
 
 	/** "Tue, Dec 29 – Mon, Jan 4". */
@@ -119,10 +159,10 @@ final class CTI_Announce_Roundup_Format {
 	}
 
 	/**
-	 * A unit that starts a new post in the middle of a day gets that day's
-	 * heading again, so every post reads on its own.
+	 * A unit that starts a new post in the middle of a city gets that
+	 * city's heading again, so every post reads on its own.
 	 */
-	private static function day_again( $unit, $body ) {
+	private static function heading_again( $unit, $body ) {
 		if ( 0 === strpos( $unit, "\n<b>" ) ) {
 			return $unit;
 		}

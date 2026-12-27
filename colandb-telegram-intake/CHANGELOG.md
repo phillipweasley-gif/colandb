@@ -2,6 +2,16 @@
 
 Versions follow semver: PATCH = fixes, MINOR = features.
 
+## 0.9.0
+
+**The weekly roundup is sorted by city, then date** (owner, 2026-12-27, after the first regional roundup: "I feel like it should be sorted by city and then date").
+
+- Events are now grouped under a heading for each city ("📍 Cleveland"), with cities in A–Z order. Online events come next, then any event with no city. Within a city, events are listed by date and time.
+- Each line reads "• **Tue, Dec 29 · 7:00 pm** *Title* — Venue". The city is in the heading, so the line no longer repeats it. The venue is left off when there's no saved venue, as before.
+- A week split across several posts repeats the city heading at the top of the next post.
+
+**Verified** in the local WordPress kit: `tests/telegram-roundup-e2e.sh` 49/49. New and updated checks cover the city order (A–Z, cities that differ only in capitals grouped together, then Online, then no city), date order within a city, the new line format and the repeated heading when a week is split.
+
 ## 0.8.0
 
 **A support line at the end of every weekly roundup** (owner, 2026-12-27: "Can we make sure to add a line of if you need assistance or help with mental or family issues and direct to the mental health page? I feel like that wording is wrong but it should be on the bottom of the weekly roundup.").
