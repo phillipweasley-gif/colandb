@@ -240,6 +240,9 @@ final class CTI_Announce_Roundup {
 			return new WP_Error( 'cti_empty', 'No events in the next 7 days fit "' . $feed['label'] . '", so there is nothing to post.' );
 		}
 		$r = self::send( $feed, $events, $now, $to );
+		if ( $r['ids'] ) {
+			CTI_Announce_Roundup_Edit::remember( $feed['key'], $r['ids'] ); // 0.11.0: so it can be updated in place.
+		}
 		return is_wp_error( $r['error'] ) ? $r['error'] : array( 'count' => count( $events ), 'posts' => count( $r['ids'] ) );
 	}
 

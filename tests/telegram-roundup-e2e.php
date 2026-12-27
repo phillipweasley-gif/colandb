@@ -7,7 +7,7 @@ $dir   = getenv( 'MOCK_DIR' );
 $tg    = function () use ( $dir ) {
 	$out = array();
 	foreach ( file_exists( $dir . '/telegram.log' ) ? file( $dir . '/telegram.log' ) : array() as $line ) {
-		if ( preg_match( '/^(sendMessage|sendPhoto) (.*)$/', $line, $m ) ) {
+		if ( preg_match( '/^(sendMessage|sendPhoto|editMessageText) (.*)$/', $line, $m ) ) {
 			$out[] = array_merge( json_decode( $m[2], true ), array( 'method' => $m[1] ) );
 		}
 	}
@@ -200,11 +200,29 @@ $before = count( $tg() );
 $r = CTI_Announce_Roundup::sample( CTI_Announce_Config::feed( 'ohio' ) );
 $s = array_slice( $tg(), $before );
 $check( '"Send a sample roundup" posts the next 7 days for that feed, without recording it', ! is_wp_error( $r ) && 1 === $r['count'] && 1 === count( $s ) && false !== strpos( $s[0]['text'], 'TR Cleveland Show' ) && $st0 === CTI_Announce_Roundup::state() );
+echo "== Updating a posted roundup (0.11.0)\n";
+$ohio = CTI_Announce_Config::feed( 'ohio' );
+$sid  = CTI_Announce_Roundup_Edit::last_sample( 'ohio' );
+$check( 'the sample\'s post number is remembered for that feed', 1 === count( $sid ) && $sid[0] > 500 && array() === CTI_Announce_Roundup_Edit::last_sample( 'nope' ) );
+$check( 'post numbers are read from numbers or t.me links', array( 123, 124 ) === CTI_Announce_Roundup_Edit::parse_ids( 'https://t.me/ccpchannel/123, 124' ) && array() === CTI_Announce_Roundup_Edit::parse_ids( 'abc' ) );
+$before = count( $tg() );
+$r  = CTI_Announce_Roundup_Edit::update( $ohio, $sid );
+$s2 = array_slice( $tg(), $before );
+$check( 'update rewrites that post in place: editMessageText, same chat and number, HTML, previews off, no new post', ! is_wp_error( $r ) && 1 === $r['posts'] && 1 === count( $s2 ) && 'editMessageText' === $s2[0]['method'] && $sid[0] === (int) $s2[0]['message_id'] && (string) $ohio['chat'] === (string) $s2[0]['chat_id'] && 'HTML' === $s2[0]['parse_mode'] && ! empty( $s2[0]['link_preview_options']['is_disabled'] ) && false !== strpos( $s2[0]['text'], 'TR Cleveland Show' ) );
+$check( 'the new text follows the current settings (date order: no city headings)', false === strpos( CTI_Announce_Roundup_Format::messages( array_merge( $ohio, array( 'order' => 'date' ) ), CTI_Announce_Roundup::events( $ohio, time(), time() + 7 * DAY_IN_SECONDS ), time(), time() + 7 * DAY_IN_SECONDS )[0], '📍' ) && false !== strpos( $s2[0]['text'], '📍' ) );
+$check( 'a post that already matches counts as done', ! is_wp_error( CTI_Announce_Roundup_Edit::update( $ohio, array( 999 ) ) ) );
+$r = CTI_Announce_Roundup_Edit::update( $ohio, array( 404 ) );
+$check( 'a post Telegram can\'t find: the error is shown', is_wp_error( $r ) && false !== strpos( $r->get_error_message(), 'message to edit not found' ) );
+$r = CTI_Announce_Roundup_Edit::update( $ohio, array( 601, 602 ) );
+$check( 'a different number of posts than the roundup needs: refused, nothing sent', is_wp_error( $r ) && false !== strpos( $r->get_error_message(), "can't be updated in place" ) );
+$r = CTI_Announce_Roundup_Edit::update( $ohio, array() );
+$check( 'no post number: says how to give one', is_wp_error( $r ) && false !== strpos( $r->get_error_message(), 't.me link' ) );
 $all = CTI_Announce_Config::all(); $all['feeds'][1]['cities'] = array( 'Nowhere' ); CTI_Announce_Config::save( $all );
 $r = CTI_Announce_Roundup::sample( CTI_Announce_Config::feed( 'ohio' ) );
 $check( 'a sample with no events says so and posts nothing', is_wp_error( $r ) && false !== strpos( $r->get_error_message(), 'nothing to post' ) );
 ob_start(); $_GET = array( 'tab' => 'announce' ); CTI_Admin::render(); $html = ob_get_clean(); $_GET = array();
 $check( 'the tab shows the roundup day and time, each feed\'s last roundup and a sample button', false !== strpos( $html, 'Weekly roundup' ) && false !== strpos( $html, 'name="roundup_day"' ) && false !== strpos( $html, 'Posts every ' ) && false !== strpos( $html, 'Send a sample roundup' ) && false !== strpos( $html, 'Posted (5 events)' ) && false !== strpos( $html, 'announce_roundup_sent' ) );
 $check( 'each feed has a roundup order choice', false !== strpos( $html, '[order]' ) && false !== strpos( $html, 'By city, then date' ) && false !== strpos( $html, '>By date</option>' ) );
+$check( 'each feed has "Update the post", filled in with its last sample\'s number', false !== strpos( $html, 'value="roundup_update"' ) && false !== strpos( $html, 'Update the post' ) && false !== strpos( $html, 'name="ids" value="' . $sid[0] . '"' ) );
 
 file_put_contents( $dir . '/made.txt', implode( ' ', $made ) );
