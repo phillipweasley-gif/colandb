@@ -216,5 +216,47 @@ $res    = CTI_Announce_Sender::send( CTI_Announce_Config::feed( 'ohio' ), CTI_An
 $last   = $tg(); $last = end( $last );
 $check( 'test post goes to the feed\'s chat and says what it is', ! is_wp_error( $res ) && '@colb_ohio' === $last['chat_id'] && false !== strpos( $last['text'], 'Test post' ) && false !== strpos( $last['text'], 'Ohio, not Columbus' ) );
 
+echo "== A channel that is both read and posted to (0.8.0)\n";
+$dom = preg_replace( '/^www\./', '', wp_parse_url( home_url(), PHP_URL_HOST ) );
+$check( 'the site\'s own event post and roundup are recognised; other posts are not', CTI_Announce_Source::is_own_post( array( 'caption' => "Leather Night\n\n🔗 Full details on $dom" ) ) && CTI_Announce_Source::is_own_post( array( 'text' => "🗓 Columbus events this week\n🔗 Full calendar on $dom" ) ) && ! CTI_Announce_Source::is_own_post( array( 'text' => 'Leather Night Saturday 9pm at the Eagle' ) ) );
+$old = get_option( CTI_Config::OPTION );
+$clean_src = function () use ( $wpdb ) {
+	$ids = $wpdb->get_col( 'SELECT id FROM ' . CTI_Install::table( 'posts' ) . " WHERE chat_id = '-1007777777777'" );
+	if ( $ids ) {
+		$wpdb->query( 'DELETE FROM ' . CTI_Install::table( 'entries' ) . ' WHERE post_id IN (' . implode( ',', array_map( 'intval', $ids ) ) . ')' );
+	}
+	$wpdb->query( 'DELETE FROM ' . CTI_Install::table( 'posts' ) . " WHERE chat_id = '-1007777777777'" );
+	$wpdb->query( 'DELETE FROM ' . CTI_Install::table( 'updates' ) . ' WHERE update_id BETWEEN 990001 AND 990003' );
+};
+$clean_src();
+update_option( CTI_Config::OPTION, array_merge( CTI_Config::defaults(), array( 'channels' => CTI_Config::parse_channels( '-1007777777777 | yes | Source Channel' ), 'dry_run' => false ) ) );
+$cnt = function () use ( $wpdb ) { return (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . CTI_Install::table( 'posts' ) . " WHERE chat_id = '-1007777777777'" ); };
+$p0 = $cnt();
+$r1 = CTI_Receiver::receive( array( 'update_id' => 990001, 'channel_post' => array( 'message_id' => 41, 'date' => time(), 'chat' => array( 'id' => -1007777777777, 'type' => 'channel', 'username' => 'colb_src' ), 'caption' => "TA Echo\n\n🔗 Full details on $dom" ) ) );
+$r2 = CTI_Receiver::receive( array( 'update_id' => 990002, 'channel_post' => array( 'message_id' => 42, 'date' => time(), 'chat' => array( 'id' => -1007777777777, 'type' => 'channel', 'username' => 'colb_src' ), 'text' => "🗓 Columbus events this week\n🔗 Full calendar on $dom" ) ) );
+$check( 'the bot\'s own posts in a channel it reads are not read back in', 'filtered_own_post' === $r1 && 'filtered_own_post' === $r2 && $cnt() === $p0 );
+$r3 = CTI_Receiver::receive( array( 'update_id' => 990003, 'channel_post' => array( 'message_id' => 43, 'date' => time(), 'chat' => array( 'id' => -1007777777777, 'type' => 'channel', 'username' => 'colb_src' ), 'text' => 'TA Host Post: Leather Night, Saturday 9pm' ) ) );
+$check( 'a host\'s own post in that channel is still read', 'filtered_own_post' !== $r3 && $cnt() === $p0 + 1 );
+// An event that came from that post: not posted back to the same channel.
+$src = $mk( 'TA From The Channel', 'Columbus', 'Ohio' );
+$pid = (int) $wpdb->get_var( 'SELECT id FROM ' . CTI_Install::table( 'posts' ) . " WHERE chat_id = '-1007777777777' AND message_id = 43" );
+$wpdb->insert( CTI_Install::table( 'entries' ), array( 'post_id' => $pid, 'idx' => 0, 'status' => 'submitted', 'reason' => '', 'title' => 'TA From The Channel', 'proposed' => '', 'previous' => '', 'candidates' => '', 'event_id' => $src, 'created_at' => current_time( 'mysql', true ), 'updated_at' => current_time( 'mysql', true ) ) );
+$all = CTI_Announce_Config::all();
+$all['feeds'][0]['on'] = true; $all['feeds'][0]['chat'] = '-1001234500001';
+$all['feeds'][] = array( 'key' => 'src', 'label' => 'Source', 'on' => true, 'chat' => '@colb_src', 'topic' => 0, 'region' => 'Ohio', 'cities' => array( 'Columbus' ), 'except' => array() );
+$all['feeds'][] = array( 'key' => 'num', 'label' => 'Source by number', 'on' => true, 'chat' => '-1007777777777', 'topic' => 0, 'region' => 'Ohio', 'cities' => array( 'Columbus' ), 'except' => array() );
+CTI_Announce_Config::save( $all );
+$publish( $src );
+$age();
+$before = count( $tg() );
+CTI_Announce_Sender::run();
+$sent = array_slice( $tg(), $before );
+$to = function ( $chat ) use ( $sent ) { return count( array_filter( $sent, function ( $m ) use ( $chat ) { return (string) $m['chat_id'] === $chat && false !== strpos( $m['caption'] ?? $m['text'], 'TA From The Channel' ); } ) ); };
+$check( 'an event read from a channel\'s post is not posted back there (by @username or number), with the reason', 0 === $to( '@colb_src' ) && 0 === $to( '-1007777777777' ) && 'skipped' === $row( 'src', $src )['status'] && false !== strpos( $row( 'src', $src )['reason'], 'same Telegram channel' ) && 'skipped' === $row( 'num', $src )['status'] );
+$check( 'but it is still posted to the other feeds', 1 === $to( '-1001234500001' ) );
+$all = CTI_Announce_Config::all(); $all['feeds'] = array_values( array_filter( $all['feeds'], function ( $f ) { return ! in_array( $f['key'], array( 'src', 'num' ), true ); } ) ); CTI_Announce_Config::save( $all );
+update_option( CTI_Config::OPTION, $old );
+$clean_src();
+
 // The live-publish path over HTTP is checked by the shell script. Tidy up here.
 file_put_contents( $dir . '/made.txt', implode( ' ', $made ) );

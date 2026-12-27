@@ -50,6 +50,14 @@ if ( preg_match( '#^/bot([^/]+)/(\w+)$#', $path, $m ) ) {
 		case 'setWebhook':
 		case 'deleteWebhook':
 			tg_ok( true );
+		case 'getChat':
+			// 0.8.0: a feed's @username turned into the chat's number.
+			if ( '@colb_src' === (string) $p['chat_id'] ) {
+				tg_ok( array( 'id' => -1007777777777, 'type' => 'channel', 'username' => 'colb_src' ) );
+			}
+			http_response_code( 400 );
+			echo json_encode( array( 'ok' => false, 'description' => 'Bad Request: chat not found' ) );
+			exit;
 		case 'getChatAdministrators':
 			tg_ok( array( array( 'status' => 'creator', 'user' => array( 'id' => 777, 'is_bot' => false, 'first_name' => 'Owner' ) ), array( 'status' => 'administrator', 'user' => array( 'id' => 123456, 'is_bot' => true, 'first_name' => 'Bot' ) ) ) );
 		case 'sendPhoto':

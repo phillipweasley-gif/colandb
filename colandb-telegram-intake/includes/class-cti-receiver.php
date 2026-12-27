@@ -185,6 +185,9 @@ final class CTI_Receiver {
 			self::remember_unknown_chat( $chat, $msg );
 			return 'not_allowed';
 		}
+		if ( CTI_Announce_Source::is_own_post( $msg ) ) {
+			return 'filtered_own_post'; // 0.8.0: the site's own event post or roundup.
+		}
 		if ( 'channel' !== $type ) {
 			$why = self::group_filter( $msg, $channel );
 			if ( '' !== $why ) {

@@ -93,6 +93,8 @@ final class CTI_Announce_Sender {
 					$why = 'The event was cancelled.';
 				} elseif ( ! CTI_Announce_Match::fits( $event, $feed ) ) {
 					$why = 'The event no longer fits this feed (' . CTI_Announce_Match::why_not( $event, $feed ) . ').';
+				} elseif ( CTI_Announce_Source::came_from( (int) $r['event_id'], $feed ) ) {
+					$why = 'The event came from a post in this same Telegram channel, so it is not posted back there. It is still in the weekly roundup.';
 				}
 			}
 			if ( '' !== $why ) {

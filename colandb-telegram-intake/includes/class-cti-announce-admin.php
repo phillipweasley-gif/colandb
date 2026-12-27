@@ -66,6 +66,7 @@ final class CTI_Announce_Admin {
 			echo '<option value="' . (int) $i . '" ' . selected( (int) $all['roundup_day'], $i, false ) . '>' . esc_html( $d ) . '</option>';
 		}
 		printf( '</select></label> <label>at <input type="time" name="roundup_time" value="%s"></label> (site time). It lists the events in the following 7 days, through the day before the next roundup.</p>', esc_attr( $all['roundup_time'] ) );
+		printf( '<p><label>Support line at the end of each roundup<br><input type="text" name="support_text" value="%s" style="width:40em;max-width:100%%;"></label><br><label>linking to <input type="url" name="support_url" value="%s" placeholder="%s" style="width:28em;max-width:100%%;"></label> <span class="description">It ends with "Find support and crisis lines". Empty the text to leave the line out.</span></p>', esc_attr( $all['support_text'] ), esc_attr( $all['support_url'] ), esc_attr( '' !== CTI_Announce_Config::support_url() ? CTI_Announce_Config::support_url() : 'the mental health support page' ) );
 		echo '<p class="description">Group or channel: the chat ID (a number starting -100) or the public @username. The bot must be a member of a group, or an admin allowed to post in a channel. Topic number: in a group with topics, the number at the end of the topic\'s link (t.me/c/…/<strong>12</strong>); leave empty for a channel or a group without topics. Cities are separated by commas and spelled as on the calendar\'s City filter. To remove a feed, empty its name and group. Weekly roundup: once a week, one post (or a few, in a busy week) listing every event in the feed\'s area for the coming week, by day, with a link to the calendar; it is only posted while the feed is on. Roundup links to: the calendar page the roundup ends with, for example the city\'s events page; empty means the events calendar.</p>';
 		submit_button( 'Save' );
 		echo '</form>';
@@ -267,6 +268,12 @@ final class CTI_Announce_Admin {
 		}
 		if ( isset( $_POST['roundup_day'] ) ) {
 			$all['roundup_day'] = max( 0, min( 6, (int) $_POST['roundup_day'] ) );
+		}
+		if ( isset( $_POST['support_text'] ) ) {
+			$all['support_text'] = sanitize_text_field( wp_unslash( $_POST['support_text'] ) );
+		}
+		if ( isset( $_POST['support_url'] ) ) {
+			$all['support_url'] = esc_url_raw( trim( wp_unslash( $_POST['support_url'] ) ) );
 		}
 		if ( isset( $_POST['roundup_time'] ) ) {
 			$all['roundup_time'] = CTI_Announce_Config::clean_time( sanitize_text_field( wp_unslash( $_POST['roundup_time'] ) ) );

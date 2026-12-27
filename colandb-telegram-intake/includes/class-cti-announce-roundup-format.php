@@ -23,7 +23,7 @@ final class CTI_Announce_Roundup_Format {
 	 */
 	public static function messages( $feed, $events, $from, $to ) {
 		$head = '🗓 <b>' . CTI_Announce_Format::esc( $feed['label'] . ' events this week' ) . '</b>' . "\n" . CTI_Announce_Format::esc( self::range( $from, $to ) );
-		$foot = '🔗 <a href="' . CTI_Announce_Format::esc( CTI_Announce_Config::link( $feed ) ) . '">Full calendar on ' . CTI_Announce_Format::esc( self::domain() ) . '</a>' . "\n" . 'New events are posted here as they are added.';
+		$foot = '🔗 <a href="' . CTI_Announce_Format::esc( CTI_Announce_Config::link( $feed ) ) . '">Full calendar on ' . CTI_Announce_Format::esc( self::domain() ) . '</a>' . "\n" . 'New events are posted here as they are added.' . self::support_line();
 
 		// Units that are never split: each day's first event carries the
 		// day's heading with it.
@@ -54,6 +54,22 @@ final class CTI_Announce_Roundup_Format {
 		}
 		$messages[] = ( $messages ? self::continued( $head ) : $head ) . "\n" . $body . "\n\n" . $foot;
 		return $messages;
+	}
+
+	/**
+	 * The support line at the very end (0.8.0): the text from Settings and
+	 * a link to the mental health support page. Owner, 2026-12-27: "add a
+	 * line of if you need assistance or help with mental or family issues
+	 * and direct to the mental health page".
+	 */
+	public static function support_line() {
+		$all  = CTI_Announce_Config::all();
+		$text = trim( (string) $all['support_text'] );
+		$url  = CTI_Announce_Config::support_url();
+		if ( '' === $text || '' === $url ) {
+			return '';
+		}
+		return "\n\n" . '💜 ' . CTI_Announce_Format::esc( $text ) . ' <a href="' . CTI_Announce_Format::esc( $url ) . '">Find support and crisis lines</a>';
 	}
 
 	/** "• 7:00 pm  Title — Venue, City" (title linked to its page). */

@@ -24,6 +24,10 @@
  *               events calendar) (0.7.0)
  *   roundup_day   weekday of the weekly roundup, 0 = Sunday … 6 = Saturday
  *   roundup_time  its time of day, "HH:MM" in the site's time zone
+ *   support_text  a line at the end of every roundup pointing people to
+ *                 support ('' = no line) (0.8.0)
+ *   support_url   where that line links ('' = the site's mental health
+ *                 support page)
  *
  * Online events have no place, so a feed with a state or cities never
  * gets them.
@@ -37,6 +41,9 @@ final class CTI_Announce_Config {
 	/** COL&B Event Board (t.me/colandb_events), from Settings 2026-12-23. */
 	const EVENT_BOARD = '-1005948263292';
 
+	/** The roundup's support line (0.8.0); editable on the tab. */
+	const SUPPORT_TEXT = 'Going through a hard time with your mental health, family or anything else? You are not alone.';
+
 	public static function defaults() {
 		return array(
 			'wait'         => 120,
@@ -44,6 +51,11 @@ final class CTI_Announce_Config {
 			// the Tuesday event search and matches the weekly Instagram post.
 			'roundup_day'  => 2,
 			'roundup_time' => '09:00',
+			// Owner, 2026-12-27: "add a line of if you need assistance or
+			// help with mental or family issues and direct to the mental
+			// health page ... it should be on the bottom of the weekly roundup".
+			'support_text' => self::SUPPORT_TEXT,
+			'support_url'  => '',
 			'feeds'        => array(
 				array( 'key' => 'columbus', 'label' => 'Columbus', 'on' => false, 'chat' => self::EVENT_BOARD, 'topic' => 0, 'region' => 'Ohio', 'cities' => array( 'Columbus' ), 'except' => array(), 'roundup' => true, 'link' => '' ),
 				array( 'key' => 'ohio', 'label' => 'Rest of Ohio', 'on' => false, 'chat' => self::EVENT_BOARD, 'topic' => 0, 'region' => 'Ohio', 'cities' => array(), 'except' => array( 'Columbus' ), 'roundup' => true, 'link' => '' ),
@@ -60,6 +72,8 @@ final class CTI_Announce_Config {
 		$all['feeds']        = array_values( array_filter( array_map( array( __CLASS__, 'clean_feed' ), (array) $all['feeds'] ) ) );
 		$all['roundup_day']  = max( 0, min( 6, (int) $all['roundup_day'] ) );
 		$all['roundup_time'] = self::clean_time( $all['roundup_time'] );
+		$all['support_text'] = sanitize_text_field( (string) $all['support_text'] );
+		$all['support_url']  = esc_url_raw( (string) $all['support_url'] );
 		return $all;
 	}
 
@@ -127,6 +141,16 @@ final class CTI_Announce_Config {
 			return sprintf( '%02d:%02d', (int) $m[1], (int) $m[2] );
 		}
 		return '09:00';
+	}
+
+	/** Where the roundup's support line links: the setting, else the site's mental health page. */
+	public static function support_url() {
+		$url = self::all()['support_url'];
+		if ( '' !== $url ) {
+			return $url;
+		}
+		$page = get_page_by_path( 'mental-health-support' );
+		return $page && 'publish' === $page->post_status ? (string) get_permalink( $page ) : '';
 	}
 
 	/** The calendar page a feed's roundup links to. */
