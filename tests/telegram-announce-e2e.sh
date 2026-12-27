@@ -3,7 +3,8 @@
 # Community Events Calendar 1.68.0), against the fake Telegram in
 # tests/mock-intake.php: feeds and their place rules (Columbus only; Ohio
 # without Columbus), settings save, queueing on publish only (not pending,
-# quiet, online, or each date of a series), the wait and one post for
+# online, or each date of a series; quiet publishes still posted; the
+# per-event "Don't post to Telegram" box and REST field), the wait and one post for
 # events published together, escaping, posted only once, checks just before
 # posting, failures and retries, the admin email, "Post again", turning a
 # feed off, long lists split, the admin tab, and the on-publish call the

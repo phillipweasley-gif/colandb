@@ -30,7 +30,7 @@ final class CTI_Announce_Admin {
 	public static function render() {
 		$all = CTI_Announce_Config::all();
 		echo '<h2>Post new events to Telegram</h2>';
-		echo '<p>When an event is published on the calendar, the bot posts it to each feed below that is on and that the event fits: its title, date, place, admission and a link to its page. Events published within a couple of minutes of each other go out together as one post. Each event is posted only once per feed, even if it is edited or published again later. Events published with "Don\'t email subscribers" are not posted either. Online events have no place, so they only go to a feed with no state or cities.</p>';
+		echo '<p>When an event is published on the calendar, the bot posts it to each feed below that is on and that the event fits: its title, date, place, admission and a link to its page. Events published within a couple of minutes of each other go out together as one post. Each event is posted only once per feed, even if it is edited or published again later. Events published with "Don\'t email subscribers" are still posted; to keep one event off Telegram, tick "Don\'t post this event to Telegram" on its edit screen. Online events have no place, so they only go to a feed with no state or cities.</p>';
 		if ( ! function_exists( 'cec_get_public_event' ) || ! has_action( 'transition_post_status', array( 'CEC_Went_Live', 'on_status_transition' ) ) ) {
 			echo '<div class="notice notice-warning inline"><p>This needs Community Events Calendar 1.68.0 or later. Until then nothing is posted.</p></div>';
 		}

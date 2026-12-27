@@ -35,6 +35,7 @@ require_once CTI_DIR . 'includes/class-cti-announce-format.php';
 require_once CTI_DIR . 'includes/class-cti-announce-sender.php';
 require_once CTI_DIR . 'includes/class-cti-announce-runner.php';
 require_once CTI_DIR . 'includes/class-cti-announce-admin.php';
+require_once CTI_DIR . 'includes/class-cti-announce-event-box.php';
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	require_once CTI_DIR . 'includes/class-cti-cli.php';
 }
@@ -51,6 +52,7 @@ add_action( 'plugins_loaded', array( 'CTI_Announce_Queue', 'init' ) );
 add_action( 'plugins_loaded', array( 'CTI_Announce_Sender', 'init' ) );
 add_action( 'plugins_loaded', array( 'CTI_Announce_Runner', 'init' ) );
 add_action( 'plugins_loaded', array( 'CTI_Announce_Admin', 'init' ) );
+add_action( 'plugins_loaded', array( 'CTI_Announce_Event_Box', 'init' ) );
 
 // The COL&B updater installs new releases of this plugin too.
 add_filter(

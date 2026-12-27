@@ -261,7 +261,7 @@ Telegram's own IDs are unique too: one queue row per channel + message, and an u
 Events → Telegram Intake → **Post to Telegram**. Needs Community Events Calendar 1.68.0 (the `cec_event_went_live` signal and the place fields in `cec_get_public_event()`).
 
 - **Feeds.** Each row is one destination and the events that go there: a group or channel (chat ID `-100…` or `@username`), an optional topic number, a state, "only these cities" and "leave out these cities". It starts with two feeds, both off: **Columbus** (Ohio, only Columbus) and **Rest of Ohio** (Ohio, not Columbus), pointing at the COL&B Event Board. Places are read the way the calendar's Country / State / City filter reads them, so spell cities as that filter shows them. Online events have no place, so they only go to a feed with no state or cities.
-- **What triggers a post:** an event going from any status to published, under the same rules as the subscriber email: a series is posted once (not each date), and an event published with "Don't email subscribers" is not posted. Pending events and anything in the review queue are never posted.
+- **What triggers a post:** an event going from any status to published, under the same rules as the subscriber email: a series is posted once (not each date). An event published with "Don't email subscribers" is still posted; tick **Don't post this event to Telegram** on the event (or send `cti_no_telegram: true` to `/wp/v2/cec_event/<id>`) to keep one off. Pending events and anything in the review queue are never posted.
 - **Once only.** A row per feed and event (`{prefix}cti_announcements`, unique) means an event is never posted twice to a feed, even if it is edited, unpublished and published again.
 - **Together.** The post waits until no new event has been published for the wait (2 minutes by default; at most 15 minutes after the first), then events published together go out as one post in date order. A single event gets a link preview of its page (its picture); a list doesn't. Long lists are split under Telegram's 4,096-character limit.
 - **Checked again** just before posting: an event that was unpublished, cancelled, is over or no longer fits the feed is left out, with the reason.
@@ -290,4 +290,5 @@ Events → Telegram Intake → **Post to Telegram**. Needs Community Events Cale
 | `includes/class-cti-announce-sender.php` | Posting new events: batching, checks, sending, retries |
 | `includes/class-cti-announce-runner.php` | Posting new events: the site's call to itself after a publish |
 | `includes/class-cti-announce-admin.php` | Posting new events: the "Post to Telegram" tab and its log |
+| `includes/class-cti-announce-event-box.php` | Posting new events: the per-event "Don't post this event to Telegram" box and REST field |
 | `TEST_PLAN.md` | Manual test plan |

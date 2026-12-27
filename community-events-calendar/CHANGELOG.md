@@ -14,7 +14,7 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 - **`cec_get_public_event()` adds** `city`, `region`, `country` (read the way the calendar's Country / State / City filter reads them, `CEC_Locations::for_event()`; all empty for online events), `image_url` (the event's picture, large size) and `location_detail` (the venue line under "In Person & Online"). All are already shown on the public event page. Adding keys is backward compatible, so `CEC_PUBLIC_API_VERSION` stays 1.
 - **Error log:** nothing here runs in the background; the Telegram plugin logs its own posts.
 
-How verified: `php -l`. `tests/telegram-announce-e2e.sh` 46/46 (the signal fires on publish through `wp_update_post()` and the REST API, not for pending events, once per series, with quiet set for "Don't email subscribers"; the new public fields). Regression: `tests/quiet-publish-e2e.sh` 12/12, `tests/recurrence-e2e.sh` 5/5, `tests/telegram-intake-e2e.sh` 109/109; `tests/follows-e2e.sh` 24/27, the same 3 failures on `main` without this change (member feed and blocking checks, unrelated). Month view not touched, so no `snap.php` comparison.
+How verified: `php -l`. `tests/telegram-announce-e2e.sh` 51/51 (the signal fires on publish through `wp_update_post()` and the REST API, not for pending events, once per series, with quiet set for "Don't email subscribers"; the new public fields). Regression: `tests/quiet-publish-e2e.sh` 12/12, `tests/recurrence-e2e.sh` 5/5, `tests/telegram-intake-e2e.sh` 109/109; `tests/follows-e2e.sh` 24/27, the same 3 failures on `main` without this change (member feed and blocking checks, unrelated). Month view not touched, so no `snap.php` comparison.
 
 ## 1.67.1
 

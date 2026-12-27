@@ -6,8 +6,9 @@
  * Community Events Calendar 1.68.0), the event is queued once for each feed
  * that is on and that it fits. A row per feed and event (unique) is what
  * keeps an event from ever being posted twice, even if it is unpublished
- * and published again. Events published quietly (corrections, catch-up
- * entries) are not queued, the same as the subscriber email.
+ * and published again. An event published quietly (no subscriber email)
+ * is still posted; only the event's own "Don't post to Telegram" box
+ * (CTI_Announce_Event_Box) keeps it out.
  */
 defined( 'ABSPATH' ) || exit;
 
@@ -34,8 +35,8 @@ final class CTI_Announce_Queue {
 		if ( ! $event_id || ! $feeds || ! function_exists( 'cec_get_public_event' ) ) {
 			return;
 		}
-		if ( ! empty( $context['quiet'] ) ) {
-			CTI_Log::add( 0, 0, 'announce_skip', sprintf( 'Event #%d was published quietly, so it is not posted to Telegram.', $event_id ) );
+		if ( CTI_Announce_Event_Box::is_off( $event_id ) ) {
+			CTI_Log::add( 0, 0, 'announce_skip', sprintf( 'Event #%d is set to "Don\'t post this event to Telegram".', $event_id ) );
 			return;
 		}
 		$event  = cec_get_public_event( $event_id );

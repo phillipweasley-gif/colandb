@@ -84,6 +84,8 @@ final class CTI_Announce_Sender {
 				$event = function_exists( 'cec_get_public_event' ) ? cec_get_public_event( (int) $r['event_id'] ) : null;
 				if ( ! $event ) {
 					$why = 'The event is no longer published.';
+				} elseif ( CTI_Announce_Event_Box::is_off( (int) $r['event_id'] ) ) {
+					$why = 'The event was set to "Don\'t post this event to Telegram".';
 				} elseif ( ! empty( $event['is_past'] ) ) {
 					$why = 'The event is already over.';
 				} elseif ( isset( $event['event_status'] ) && 'cancelled' === $event['event_status'] ) {
