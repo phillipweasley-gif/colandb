@@ -116,7 +116,7 @@ $dt = $dm[0];
 $q  = function ( $s ) use ( $dt ) { return strpos( $dt, $s ); };
 $check( 'date order: one list in date and time order, no city headings', 1 === count( $dm ) && false === $q( '📍' ) && $q( 'DO Brunch' ) < $q( 'DO Social' ) && $q( 'DO Social' ) < $q( 'DO Talk' ) && $q( 'DO Talk' ) < $q( 'DO Bingo' ) );
 $check( 'date order: the town follows the venue, except the feed\'s own city; online says so', false !== $q( 'DO Brunch</a> — Bexley Bar, Bexley' ) && false !== $q( 'DO Bingo</a> — Union Cafe' . "\n" ) && false !== $q( "DO Social</a>\n" ) && false !== $q( 'DO Talk</a> — Online' ) );
-$check( 'date order: heading and calendar link as before', 0 === strpos( $dt, '🗓 <b>Columbus events this week</b>' ) && false !== $q( '🔗 <a href=' ) );
+$check( 'date order: heading, a blank line, the list, and the calendar link as before', 0 === strpos( $dt, '🗓 <b>Columbus events this week</b>' ) && '' === explode( "\n", $dt )[2] && 0 === strpos( explode( "\n", $dt )[3], '• ' ) && false !== $q( '🔗 <a href=' ) );
 $check( 'left out: other cities, online, next week, pending, cancelled, kept off Telegram, already over', false === $p( 'Cleveland' ) && false === $p( 'Online Talk' ) && false === $p( 'Next Week' ) && false === $p( 'TR Pending' ) && false === $p( 'Cancelled' ) && false === $p( 'Kept Off' ) && false === $p( 'Yesterday' ) );
 $check( 'ends with the calendar link', false !== $p( '🔗 <a href="https://example.com/columbus-lgbtq-events/">Full calendar on' ) && false !== $p( 'New events are posted here as they are added.' ) );
 $check( 'with no mental health page on the site, no support line', false === $p( '💜' ) );

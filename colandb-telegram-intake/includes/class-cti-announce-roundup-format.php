@@ -34,8 +34,9 @@ final class CTI_Announce_Roundup_Format {
 		// city's heading with it.
 		$units = array();
 		if ( isset( $feed['order'] ) && 'date' === $feed['order'] ) {
-			foreach ( self::by_date( $events ) as $e ) {
-				$units[] = self::line( $e, $feed['label'] );
+			foreach ( self::by_date( $events ) as $i => $e ) {
+				// A blank line under the dates, as the city headings give (0.11.1).
+				$units[] = ( 0 === $i ? "\n" : '' ) . self::line( $e, $feed['label'] );
 			}
 		} else {
 			foreach ( self::by_city( $events ) as $city => $list ) {

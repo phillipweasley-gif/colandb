@@ -2,6 +2,12 @@
 
 Versions follow semver: PATCH = fixes, MINOR = features.
 
+## 0.11.1
+
+**Fix: a blank line under the dates in a date-order roundup.** The 0.10.0 date-order list started on the line right under the week's dates. The by-city list gets a blank line there from its first city heading, so the date-order list looked cramped next to it. Found when checking the updated Columbus roundup in the channel on 2026-12-27.
+
+**Verified** in the local WordPress kit: `tests/telegram-roundup-e2e.sh` 64/64. The date-order check now also checks the blank line.
+
 ## 0.11.0
 
 **A roundup already in a channel can be updated in place** (owner, 2026-12-27, after the Columbus roundup was switched to date order: "Can you edit the post you just made to reflect that?").
