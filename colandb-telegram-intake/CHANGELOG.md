@@ -2,6 +2,16 @@
 
 Versions follow semver: PATCH = fixes, MINOR = features.
 
+## 0.10.0
+
+**Each channel's roundup can be listed by city or by date** (owner, 2026-12-27, after seeing both roundups: "The columbus one can be sorted by date. since it's all in the same city but the regional one should be by city then date").
+
+- New "Roundup order" choice for each feed on the Post to Telegram tab: "By city, then date" (as in 0.9.0) or "By date".
+- "By date" lists every event of the week in one list in date and time order, with no city headings. Each line names the town after the venue ("— Bexley Bar, Bexley"), except for the feed's own city, so a Columbus list only names the suburbs. Online events say "— Online".
+- Feeds saved before 0.10.0 keep listing by city until the choice is changed. On the live site the Columbus feed is set to "By date" after install; Ohio Regional stays "By city, then date".
+
+**Verified** in the local WordPress kit: `tests/telegram-roundup-e2e.sh` 55/55 (new checks: date order, the town after the venue, the setting's default, saving it per feed and the tab's choice) and `tests/telegram-announce-e2e.sh` 67/67.
+
 ## 0.9.0
 
 **The weekly roundup is sorted by city, then date** (owner, 2026-12-27, after the first regional roundup: "I feel like it should be sorted by city and then date").
