@@ -7,7 +7,8 @@
  * sorted by city and then date"). Since 0.10.0 a feed can list in date
  * order only instead, with the town after the venue (owner, 2026-12-27:
  * "The columbus one can be sorted by date. since it's all in the same city
- * but the regional one should be by city then date"). Owner, 2026-12-27, asked how events already on
+ * but the regional one should be by city then date"); since 0.12.0 that list
+ * has a heading for each day. Owner, 2026-12-27, asked how events already on
  * the calendar get to Telegram ("Do we have a once a week post for events
  * for the coming week?") and chose a weekly roundup post.
  *
@@ -34,9 +35,14 @@ final class CTI_Announce_Roundup_Format {
 		// city's heading with it.
 		$units = array();
 		if ( isset( $feed['order'] ) && 'date' === $feed['order'] ) {
-			foreach ( self::by_date( $events ) as $i => $e ) {
-				// A blank line under the dates, as the city headings give (0.11.1).
-				$units[] = ( 0 === $i ? "\n" : '' ) . self::line( $e, $feed['label'] );
+			// 0.12.0: a heading for each day, then that day's events by time
+			// (owner, 2026-12-27: "**Thu, Dec 31** / 8:00 pm Event Name/Location").
+			$day = '';
+			foreach ( self::by_date( $events ) as $e ) {
+				$this_day = date_i18n( 'D, M j', strtotime( $e['start_raw'] ) );
+				$line     = self::day_line( $e, $feed['label'] );
+				$units[]  = $this_day !== $day ? "\n" . '<b>' . CTI_Announce_Format::esc( $this_day ) . '</b>' . "\n" . $line : $line;
+				$day      = $this_day;
 			}
 		} else {
 			foreach ( self::by_city( $events ) as $city => $list ) {
@@ -134,20 +140,12 @@ final class CTI_Announce_Roundup_Format {
 		return $events;
 	}
 
-	/**
-	 * "• Tue, Dec 29 · 7:00 pm  Title — Venue" (title linked to its page).
-	 * With $area (a date-order roundup, 0.10.0) the town follows the venue,
-	 * "— Venue, Westerville", unless it is the feed's own city ($area), and
-	 * an online event says "— Online".
-	 */
-	public static function line( $e, $area = null ) {
+	/** "• Tue, Dec 29 · 7:00 pm  Title — Venue" (title linked to its page), under a city heading. */
+	public static function line( $e ) {
 		$title = '' !== (string) $e['title_plain'] ? $e['title_plain'] : $e['title'];
 		$when  = date_i18n( 'D, M j', strtotime( $e['start_raw'] ) ) . ' · ' . self::time( $e );
 		$out   = '• <b>' . CTI_Announce_Format::esc( $when ) . '</b> <a href="' . CTI_Announce_Format::esc( $e['permalink'] ) . '">' . CTI_Announce_Format::esc( $title ) . '</a>';
 		$venue = self::venue( $e );
-		if ( null !== $area ) {
-			$venue = implode( ', ', array_filter( array( $venue, self::town( $e, $area ) ), 'strlen' ) );
-		}
 		return $out . ( '' !== $venue ? ' — ' . CTI_Announce_Format::esc( $venue ) : '' );
 	}
 
@@ -176,7 +174,18 @@ final class CTI_Announce_Roundup_Format {
 		return trim( $venue );
 	}
 
-	/** The town for a date-order line: '' for the feed's own city or no city, "Online" online. */
+	/**
+	 * A line under a day heading (0.12.0): "8:00 pm  Title — Venue, Town";
+	 * the day is in the heading. The town is left out for the feed's own
+	 * city ($area), and online events say "Online".
+	 */
+	public static function day_line( $e, $area ) {
+		$title = '' !== (string) $e['title_plain'] ? $e['title_plain'] : $e['title'];
+		$where = implode( ', ', array_filter( array( self::venue( $e ), self::town( $e, $area ) ), 'strlen' ) );
+		return CTI_Announce_Format::esc( self::time( $e ) ) . '  <a href="' . CTI_Announce_Format::esc( $e['permalink'] ) . '">' . CTI_Announce_Format::esc( $title ) . '</a>' . ( '' !== $where ? ' — ' . CTI_Announce_Format::esc( $where ) : '' );
+	}
+
+	/** The town for a line under a day heading: '' for the feed's own city or no city, "Online" online. */
 	private static function town( $e, $area ) {
 		if ( isset( $e['location_mode'] ) && 'online' === $e['location_mode'] ) {
 			return 'Online';

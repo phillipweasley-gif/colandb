@@ -2,6 +2,16 @@
 
 Versions follow semver: PATCH = fixes, MINOR = features.
 
+## 0.12.0
+
+**Date-order roundups get a heading for each day** (owner, 2026-12-27, describing the Columbus roundup he pictured: "**Thu, Dec 31** / 8:00 pm Event Name/Location / 9:00 pm Event Name/Location").
+
+- A feed set to "By date" now lists each day under its own bold heading ("**Thu, Dec 31**"). Under it, each event's line is the time, the linked title and the place: "8:00 pm  *Title* — Venue". The town still follows the venue outside the feed's own city, and online events say "Online". The lines no longer repeat the day or start with a bullet.
+- A long week split across posts repeats the day's heading at the top of the next post.
+- "By city, then date" (Ohio Regional) is unchanged.
+
+**Verified** in the local WordPress kit: `tests/telegram-roundup-e2e.sh` 65/65. The date-order checks were rewritten for day headings and the new line, and a new check covers a split date-order week.
+
 ## 0.11.1
 
 **Fix: a blank line under the dates in a date-order roundup.** The 0.10.0 date-order list started on the line right under the week's dates. The by-city list gets a blank line there from its first city heading, so the date-order list looked cramped next to it. Found when checking the updated Columbus roundup in the channel on 2026-12-27.

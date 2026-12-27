@@ -114,9 +114,9 @@ $de = array( $ev( 'DO Bingo', '2027-01-03T19:00', 'Columbus', 'in_person', 'Unio
 $dm = CTI_Announce_Roundup_Format::messages( array( 'key' => 'columbus', 'label' => 'Columbus', 'link' => '', 'order' => 'date' ), $de, strtotime( '2027-01-01' ), strtotime( '2027-01-08' ) );
 $dt = $dm[0];
 $q  = function ( $s ) use ( $dt ) { return strpos( $dt, $s ); };
-$check( 'date order: one list in date and time order, no city headings', 1 === count( $dm ) && false === $q( '📍' ) && $q( 'DO Brunch' ) < $q( 'DO Social' ) && $q( 'DO Social' ) < $q( 'DO Talk' ) && $q( 'DO Talk' ) < $q( 'DO Bingo' ) );
-$check( 'date order: the town follows the venue, except the feed\'s own city; online says so', false !== $q( 'DO Brunch</a> — Bexley Bar, Bexley' ) && false !== $q( 'DO Bingo</a> — Union Cafe' . "\n" ) && false !== $q( "DO Social</a>\n" ) && false !== $q( 'DO Talk</a> — Online' ) );
-$check( 'date order: heading, a blank line, the list, and the calendar link as before', 0 === strpos( $dt, '🗓 <b>Columbus events this week</b>' ) && '' === explode( "\n", $dt )[2] && 0 === strpos( explode( "\n", $dt )[3], '• ' ) && false !== $q( '🔗 <a href=' ) );
+$check( 'date order: a heading for each day, in date order; events by time under it; no city headings', 1 === count( $dm ) && false === $q( '📍' ) && 1 === substr_count( $dt, '<b>Fri, Jan 1</b>' ) && $q( '<b>Fri, Jan 1</b>' ) < $q( 'DO Brunch' ) && $q( 'DO Brunch' ) < $q( 'DO Social' ) && $q( 'DO Social' ) < $q( '<b>Sat, Jan 2</b>' ) && $q( '<b>Sat, Jan 2</b>' ) < $q( 'DO Talk' ) && $q( 'DO Talk' ) < $q( '<b>Sun, Jan 3</b>' ) && $q( '<b>Sun, Jan 3</b>' ) < $q( 'DO Bingo' ) );
+$check( 'date order: each line is the time, then the linked title and the place; the town only outside the feed\'s city; online says so', false !== $q( "\n11:00 am  <a href=\"https://example.com/do-brunch/\">DO Brunch</a> — Bexley Bar, Bexley\n" ) && false !== $q( 'DO Bingo</a> — Union Cafe' . "\n" ) && false !== $q( "8:00 pm  <a href=\"https://example.com/do-social/\">DO Social</a>\n" ) && false !== $q( 'DO Talk</a> — Online' ) && false === $q( '• ' ) );
+$check( 'date order: heading, a blank line, the first day, and the calendar link as before', 0 === strpos( $dt, '🗓 <b>Columbus events this week</b>' ) && '' === explode( "\n", $dt )[2] && '<b>Fri, Jan 1</b>' === explode( "\n", $dt )[3] && false !== $q( "\n\n<b>Sat, Jan 2</b>\n" ) && false !== $q( '🔗 <a href=' ) );
 $check( 'left out: other cities, online, next week, pending, cancelled, kept off Telegram, already over', false === $p( 'Cleveland' ) && false === $p( 'Online Talk' ) && false === $p( 'Next Week' ) && false === $p( 'TR Pending' ) && false === $p( 'Cancelled' ) && false === $p( 'Kept Off' ) && false === $p( 'Yesterday' ) );
 $check( 'ends with the calendar link', false !== $p( '🔗 <a href="https://example.com/columbus-lgbtq-events/">Full calendar on' ) && false !== $p( 'New events are posted here as they are added.' ) );
 $check( 'with no mental health page on the site, no support line', false === $p( '💜' ) );
@@ -193,6 +193,14 @@ foreach ( $msgs as $i => $m ) {
 }
 $check( 'several posts, each under 4,096 characters, later ones "continued" and starting with a city heading', $ok );
 $check( 'every event listed once; only the last post has the calendar link', 90 === $all_lines && 1 === count( array_filter( $msgs, function ( $m ) { return false !== strpos( $m, 'Full calendar on' ); } ) ) && false !== strpos( end( $msgs ), 'Full calendar on' ) );
+$msgs = CTI_Announce_Roundup_Format::messages( array_merge( $feed, array( 'order' => 'date' ) ), $many, time(), time() + 7 * DAY_IN_SECONDS );
+$ok   = count( $msgs ) > 1;
+$all_lines = 0;
+foreach ( $msgs as $i => $m ) {
+	$ok = $ok && CTI_Announce_Format::visible_length( $m ) <= 4096 && preg_match( '#^🗓 <b>[^<]+</b>[^\n]*\n[^\n]*\n\n<b>\w{3}, \w{3} \d+</b>\n#u', $m );
+	$all_lines += preg_match_all( '#^\d{1,2}:\d{2} [ap]m  <a #m', $m );
+}
+$check( 'date order split too: each later post starts with that day\'s heading again; every event once', $ok && 90 === $all_lines );
 
 echo "== Sample and admin tab\n";
 $st0 = CTI_Announce_Roundup::state();
