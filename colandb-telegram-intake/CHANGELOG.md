@@ -2,6 +2,23 @@
 
 Versions follow semver: PATCH = fixes, MINOR = features.
 
+## 0.5.0
+
+**Posts newly published events to Telegram, by area** (owner, 2026-12-27: "Is there a way for the bot to post into a telegram channel when a corresponding event is available and added to the website?", "We would want a way to configure it to post just events for columbus to start", and "a regional events option as well that excludes columbus but posts the rest of ohio").
+
+- **New tab: Events → Telegram Intake → Post to Telegram.** A table of feeds, each a group (with optional topic) or channel and the events it takes: state, "only these cities", "leave out these cities". It starts with **Columbus** (Ohio, only Columbus) and **Rest of Ohio** (Ohio, not Columbus), both **off**, pointing at the COL&B Event Board with no topic yet. Rows can be added, changed or emptied to remove them. **Send a test post** checks a destination.
+- **When:** an event is queued when it goes live (`cec_event_went_live`, Community Events Calendar 1.68.0): published, never pending or in review; a series once, not each date. Events published with "Don't email subscribers" **are** posted: that choice is about email, and many events are added that way (review of this PR). Online events have no place, so only a feed with no state or cities takes them.
+- **Per event: "Don't post this event to Telegram"** box on the event edit screen (`class-cti-announce-event-box.php`, meta `_cti_no_telegram`), also the REST field `cti_no_telegram` on `/wp/v2/cec_event`. Read on the publishing click itself (WordPress publishes before it saves boxes and REST fields) and again just before posting, so ticking it after publishing still stops the post.
+- **Once only:** a row per feed and event in the new `{prefix}cti_announcements` table (database version 2) means an event is never posted twice to a feed, even after edits or being published again.
+- **Together:** posting waits until no new event has been published for 2 minutes (setting; at most 15 minutes from the first), so events published together go out as one post, in date order. One event: title (linked), date and time, place, admission, and a link preview of its page. Several: a list with title, date and place, split under Telegram's 4,096-character limit.
+- **Checked again** just before posting; unpublished, cancelled, finished or moved events are left out, with the reason.
+- **Right away** although WP-Cron is off on the live site: the site calls itself (`/colandb-intake/v1/announce`, its own HMAC key) after a publish; WP-Cron is the backup.
+- **Error log:** the tab lists every post, skip and failure, and a log of `announce_*` entries. Telegram outages are retried (5 tries); a permanent error marks the row Failed, emails the site admin (at most once per 6 hours per problem) and offers **Post again**.
+- Separate files per job: `class-cti-announce-config.php`, `-match`, `-queue`, `-format`, `-sender`, `-runner`, `-admin`, `-event-box`. `class-cti-admin.php` only gained the tab; `class-cti-install.php` the table; `class-cti-notify.php` the failure email.
+- Nothing posts until a feed is turned on in the tab. The intake's dry-run setting does not affect posting.
+
+**Verified** in the local WordPress kit against a fake Telegram: `tests/telegram-announce-e2e.sh` 51/51, including the self-call over real HTTP with WP-Cron off (published through the REST API, posted on its own a few seconds later). Regression: `tests/telegram-intake-e2e.sh` 109/109. Not run against real Telegram: the first real check is "Send a test post" after install.
+
 ## 0.4.0
 
 **Events are linked to saved venues, and new venues are created** (owner, 2026-11-03: "It should if they're present and if it doesn't exist check for it and then create it").

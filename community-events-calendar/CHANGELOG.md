@@ -6,6 +6,16 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 
 ---
 
+## 1.68.0
+
+**A signal other plugins can use to announce new events, and the event's place in the public API** (owner, 2026-12-27: "Is there a way for the bot to post into a telegram channel when a corresponding event is available and added to the website?" and "We would want a way to configure it to post just events for columbus to start"). Used by COL&B Telegram Event Intake 0.5.0 to post new events to Telegram.
+
+- **`cec_event_went_live( $event_id, $context )`** (new `CEC_Went_Live`, `includes/class-cec-went-live.php`): fires when an event goes from any other status to published, under exactly the subscriber email's rules: a series fires once for its first event, never for each generated date. `$context['quiet']` is true when the event was published with "Don't email subscribers" (1.61.0), so a listener can skip it too. Hooked at priority 20, after the series and email handlers.
+- **`cec_get_public_event()` adds** `city`, `region`, `country` (read the way the calendar's Country / State / City filter reads them, `CEC_Locations::for_event()`; all empty for online events), `image_url` (the event's picture, large size) and `location_detail` (the venue line under "In Person & Online"). All are already shown on the public event page. Adding keys is backward compatible, so `CEC_PUBLIC_API_VERSION` stays 1.
+- **Error log:** nothing here runs in the background; the Telegram plugin logs its own posts.
+
+How verified: `php -l`. `tests/telegram-announce-e2e.sh` 51/51 (the signal fires on publish through `wp_update_post()` and the REST API, not for pending events, once per series, with quiet set for "Don't email subscribers"; the new public fields). Regression: `tests/quiet-publish-e2e.sh` 12/12, `tests/recurrence-e2e.sh` 5/5, `tests/telegram-intake-e2e.sh` 109/109; `tests/follows-e2e.sh` 24/27, the same 3 failures on `main` without this change (member feed and blocking checks, unrelated). Month view not touched, so no `snap.php` comparison.
+
 ## 1.67.1
 
 **Fix: Google flagged 66 events as invalid on the city pages and bar guide** (Search Console email to the owner, 2026-12-24: "Missing field location" as a critical Events issue, plus missing endDate, eventStatus, organizer and description; first detected 2026-12-23, all on /columbus-lgbtq-events/, /cleveland-lgbtq-events/ and the other city pages).

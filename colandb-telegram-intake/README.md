@@ -2,6 +2,8 @@
 
 Reads event announcements from an **approved list of Telegram channels and groups** (in a group, optionally only certain topics), pulls the details out of the post text and any flyer image, and puts each event in the Community Events Calendar's **review queue**. It never publishes: every event waits for a person to approve it in the usual places (Events list, Calendar Manager dashboard).
 
+Since 0.5.0 it can also **post newly published events to Telegram** (section 14): each event once, to the groups or channels you choose, by place (for example Columbus only, or Ohio without Columbus).
+
 - Runs inside WordPress on colandb.com, since the host only runs WordPress. Telegram calls the site's webhook; WP-Cron does the work.
 - Needs **Community Events Calendar 1.47.0** or later. That release adds the intake API this plugin uses: `cec_intake_create_event()` and related functions in `community-events-calendar/includes/class-cec-intake-api.php`.
 - Starts in **dry-run mode**: posts are read and checked, but nothing is sent to the calendar and no emails go out.
@@ -38,7 +40,7 @@ The bot uses only the official **Bot API**. No personal Telegram account or MTPr
 For each channel on the approved list, a **channel administrator**:
 
 1. Opens the channel → **Administrators** → **Add Admin** → searches for the bot's username.
-2. **Turns off every permission Telegram allows** (post, edit and delete messages, invite users, manage the channel and so on). Telegram only delivers channel posts to bots that are administrators, but the bot never posts, edits, deletes or moderates anything.
+2. **Turns off every permission Telegram allows** (post, edit and delete messages, invite users, manage the channel and so on). Telegram only delivers channel posts to bots that are administrators, but the bot never posts, edits, deletes or moderates anything in a channel it reads. (A channel it *posts new events to*, section 14, needs **Post messages** on.)
 3. Saves.
 
 The bot sees new posts and edits from that point on. It does not see older posts, comments in the channel's discussion group, or private chats.
@@ -254,6 +256,20 @@ Telegram's own IDs are unique too: one queue row per channel + message, and an u
 | Everything is "Needs details" | The Text patterns reader is selected, or the API key is missing. |
 | Duplicates not caught / too many | Duplicate threshold in Settings (higher = fewer flags). |
 
+## 14. Posting new events to Telegram (0.5.0)
+
+Events → Telegram Intake → **Post to Telegram**. Needs Community Events Calendar 1.68.0 (the `cec_event_went_live` signal and the place fields in `cec_get_public_event()`).
+
+- **Feeds.** Each row is one destination and the events that go there: a group or channel (chat ID `-100…` or `@username`), an optional topic number, a state, "only these cities" and "leave out these cities". It starts with two feeds, both off: **Columbus** (Ohio, only Columbus) and **Rest of Ohio** (Ohio, not Columbus), pointing at the COL&B Event Board. Places are read the way the calendar's Country / State / City filter reads them, so spell cities as that filter shows them. Online events have no place, so they only go to a feed with no state or cities.
+- **What triggers a post:** an event going from any status to published, under the same rules as the subscriber email: a series is posted once (not each date). An event published with "Don't email subscribers" is still posted; tick **Don't post this event to Telegram** on the event (or send `cti_no_telegram: true` to `/wp/v2/cec_event/<id>`) to keep one off. Pending events and anything in the review queue are never posted.
+- **Once only.** A row per feed and event (`{prefix}cti_announcements`, unique) means an event is never posted twice to a feed, even if it is edited, unpublished and published again.
+- **Together.** The post waits until no new event has been published for the wait (2 minutes by default; at most 15 minutes after the first), then events published together go out as one post in date order. A single event gets a link preview of its page (its picture); a list doesn't. Long lists are split under Telegram's 4,096-character limit.
+- **Checked again** just before posting: an event that was unpublished, cancelled, is over or no longer fits the feed is left out, with the reason.
+- **Right away.** WP-Cron is off on colandb.com, so after a publish the site calls itself (`POST /wp-json/colandb-intake/v1/announce`, key `X-CTI-Announce-Key`, an HMAC of the webhook secret, never stored) and that call waits out the wait, then posts. WP-Cron's 5-minute run is the backup. Filter `cti_announce_on_publish` turns the self-call off.
+- **Failures.** Telegram being down is retried (5 tries, 5 min → 3 h apart). A permanent error (chat not found, no right to post) marks the row Failed, emails the site admin once per 6 hours, and shows **Post again**. Every post, skip and failure is in the tab's table and log.
+- **Telegram side.** Group: the bot must be a member (it is in the Event Board). Channel: add the bot as an admin with **Post messages** on. To find a channel's ID, post anything in it once the bot is an admin; it appears under Settings → "Recently ignored". Use **Send a test post** to check the destination.
+- Filters: `cti_announce_heading` (the bold first line), `cti_announce_wait` (seconds).
+
 ## Files
 
 | File | What it does |
@@ -267,4 +283,12 @@ Telegram's own IDs are unique too: one queue row per channel + message, and an u
 | `includes/class-cti-notify.php` | Editor digest and admin alerts |
 | `includes/class-cti-admin.php` | Review queue, settings, connection screen |
 | `includes/class-cti-cli.php` | `wp colandb-intake …` |
+| `includes/class-cti-announce-config.php` | Posting new events: feeds settings |
+| `includes/class-cti-announce-match.php` | Posting new events: which feeds an event fits |
+| `includes/class-cti-announce-queue.php` | Posting new events: queued on publish, the posted-once record |
+| `includes/class-cti-announce-format.php` | Posting new events: the post text |
+| `includes/class-cti-announce-sender.php` | Posting new events: batching, checks, sending, retries |
+| `includes/class-cti-announce-runner.php` | Posting new events: the site's call to itself after a publish |
+| `includes/class-cti-announce-admin.php` | Posting new events: the "Post to Telegram" tab and its log |
+| `includes/class-cti-announce-event-box.php` | Posting new events: the per-event "Don't post this event to Telegram" box and REST field |
 | `TEST_PLAN.md` | Manual test plan |

@@ -6,12 +6,14 @@
  *   {prefix}cti_entries  one row per event found in a post (unique on post + index)
  *   {prefix}cti_updates  Telegram update IDs already received (idempotency)
  *   {prefix}cti_log      the audit trail
+ *   {prefix}cti_announcements  new events posted to Telegram (0.5.0): one row
+ *                        per feed and event, so each is posted only once
  */
 defined( 'ABSPATH' ) || exit;
 
 final class CTI_Install {
 
-	const DB_VERSION = 1;
+	const DB_VERSION = 2;
 	const DB_OPTION  = 'cti_db_version';
 
 	public static function table( $name ) {
@@ -112,6 +114,23 @@ final class CTI_Install {
 			created_at datetime NOT NULL,
 			PRIMARY KEY  (id),
 			KEY post_id (post_id)
+		) $c;"
+		);
+		dbDelta(
+			'CREATE TABLE ' . self::table( 'announcements' ) . " (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			feed varchar(40) NOT NULL,
+			event_id bigint(20) unsigned NOT NULL,
+			status varchar(20) NOT NULL DEFAULT 'queued',
+			reason text NOT NULL,
+			message_id bigint(20) NOT NULL DEFAULT 0,
+			attempts int(11) NOT NULL DEFAULT 0,
+			next_attempt datetime NULL,
+			queued_at datetime NOT NULL,
+			sent_at datetime NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY feed_event (feed,event_id),
+			KEY status (status)
 		) $c;"
 		);
 		update_option( self::DB_OPTION, self::DB_VERSION );

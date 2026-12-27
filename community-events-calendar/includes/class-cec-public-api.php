@@ -18,6 +18,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   editorial fields (source URL, price-review flag) and RSVP data are not.
  * - Nothing here writes, and nothing in this plugin reads member data.
  *
+ * 1.68.0 adds 'city', 'region' and 'country' (the place as the calendar's
+ * Country / State / City filter reads it, CEC_Locations::for_event(), all ''
+ * for online events) and 'image_url' (the event picture shown on its page,
+ * '' when none), and 'location_detail' (the venue line shown under
+ * "In Person & Online" for a hybrid event, else '').
+ *
  * Bump CEC_PUBLIC_API_VERSION if a returned key is removed or changes
  * meaning; adding a key is backward compatible.
  */
@@ -69,7 +75,15 @@ class CEC_Public_API {
 		$event['admission_label']  = $badge['label'];
 		$where                     = CEC_Event_Helper::location_display( $data );
 		$event['location_label']   = $where['label'];
+		$event['location_detail']  = $where['detail'];
 		$event['grid_item']        = CEC_Month_Grid::item_from_event_data( $data );
+
+		$place            = CEC_Locations::for_event( $data );
+		$event['city']    = $place['city'];
+		$event['region']  = $place['region'];
+		$event['country'] = $place['country'];
+		$image            = get_the_post_thumbnail_url( $event_id, 'large' );
+		$event['image_url'] = $image ? $image : '';
 
 		return $event;
 	}

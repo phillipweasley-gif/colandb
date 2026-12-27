@@ -65,7 +65,7 @@ final class CTI_Admin {
 			echo '<div class="notice notice-error is-dismissible"><p>' . esc_html( sanitize_text_field( wp_unslash( $_GET['cti_err'] ) ) ) . '</p></div>'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		}
 		echo '<nav class="nav-tab-wrapper">';
-		foreach ( array( 'queue' => 'Review queue', 'all' => 'All posts', 'settings' => 'Settings', 'status' => 'Connection' ) as $key => $label ) {
+		foreach ( array( 'queue' => 'Review queue', 'all' => 'All posts', 'settings' => 'Settings', 'announce' => 'Post to Telegram', 'status' => 'Connection' ) as $key => $label ) {
 			printf( '<a class="nav-tab %s" href="%s">%s</a>', $key === $tab && ! $entry && ! $post ? 'nav-tab-active' : '', esc_url( self::url( array( 'tab' => $key ) ) ), esc_html( $label ) );
 		}
 		echo '</nav>';
@@ -77,6 +77,8 @@ final class CTI_Admin {
 			self::render_settings();
 		} elseif ( 'status' === $tab ) {
 			self::render_status();
+		} elseif ( 'announce' === $tab ) {
+			CTI_Announce_Admin::render();
 		} else {
 			self::render_list( 'all' === $tab );
 		}

@@ -78,4 +78,25 @@ final class CTI_Notify {
 		}
 		self::reset();
 	}
+
+	/**
+	 * A feed's post failed for good (0.5.0): tell the site admin, at most
+	 * once per 6 hours for the same problem. The log on the "Post to
+	 * Telegram" tab has the details.
+	 */
+	public static function announce_failed( $feed, $count, $message ) {
+		$message = CTI_Log::redact( (string) $message );
+		$key     = 'cti_alert_' . md5( 'announce|' . $feed['key'] . '|' . $message );
+		if ( get_transient( $key ) ) {
+			return;
+		}
+		set_transient( $key, 1, 6 * HOUR_IN_SECONDS );
+		$site = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+		wp_mail(
+			get_option( 'admin_email' ),
+			/* translators: %s: site name */
+			sprintf( __( '[%s] New events could not be posted to Telegram', 'cti' ), $site ),
+			sprintf( "%d new event(s) for \"%s\" could not be posted to Telegram.\n\nTelegram said: %s\n\nThe events are still on the calendar; only the Telegram post is missing. Check the feed's group and topic, then use \"Post again\":\n%s", $count, $feed['label'], $message, add_query_arg( array( 'post_type' => 'cec_event', 'page' => CTI_Admin::PAGE, 'tab' => 'announce' ), admin_url( 'edit.php' ) ) )
+		);
+	}
 }

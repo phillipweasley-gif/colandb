@@ -52,6 +52,22 @@ if ( preg_match( '#^/bot([^/]+)/(\w+)$#', $path, $m ) ) {
 			tg_ok( true );
 		case 'getChatAdministrators':
 			tg_ok( array( array( 'status' => 'creator', 'user' => array( 'id' => 777, 'is_bot' => false, 'first_name' => 'Owner' ) ), array( 'status' => 'administrator', 'user' => array( 'id' => 123456, 'is_bot' => true, 'first_name' => 'Bot' ) ) ) );
+		case 'sendMessage':
+			// Posting new events (0.5.0). Chat -1009999999999 does not exist;
+			// -1008888888888 has Telegram failing (500), so the post is retried.
+			if ( '-1009999999999' === (string) $p['chat_id'] ) {
+				http_response_code( 400 );
+				echo json_encode( array( 'ok' => false, 'description' => 'Bad Request: chat not found' ) );
+				exit;
+			}
+			if ( '-1008888888888' === (string) $p['chat_id'] ) {
+				http_response_code( 500 );
+				echo json_encode( array( 'ok' => false, 'description' => 'Internal Server Error' ) );
+				exit;
+			}
+			$n = (int) @file_get_contents( $dir . '/msgid' ) + 1;
+			file_put_contents( $dir . '/msgid', (string) $n );
+			tg_ok( array( 'message_id' => 500 + $n, 'chat' => array( 'id' => $p['chat_id'] ), 'text' => $p['text'] ) );
 		case 'getFile':
 			$id = (string) $p['file_id'];
 			$sizes = array( 'big' => 50000000 );
