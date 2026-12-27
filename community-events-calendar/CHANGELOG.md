@@ -6,6 +6,19 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 
 ---
 
+## 1.69.0
+
+**More of the event page in the public API, for the Telegram posts** (owner, 2026-12-27: "It should post the flyer and all the pertinent details along with a link to the colandb.com post"). `cec_get_public_event()` adds, all already shown on the event page:
+- `summary`: plain text, about 45 words (the excerpt, else the start of the description, as the page's search description uses);
+- `ticket_url`: the "Register" button's link when the event uses an outside ticket page;
+- `address`: the street address under the venue;
+- `host_name`: the host typed in, else the first linked organization that isn't hidden;
+- `host_logo_url`: that organization's logo.
+
+Adding keys is backward compatible, so `CEC_PUBLIC_API_VERSION` stays 1. **Error log:** nothing here runs in the background.
+
+How verified: `php -l`. `tests/telegram-announce-e2e.sh` 62/62 (summary, ticket link, address and host in posts; host logo and host-name fallback from a linked organization). Regression: `tests/telegram-intake-e2e.sh` 109/109. Month view not touched.
+
 ## 1.68.0
 
 **A signal other plugins can use to announce new events, and the event's place in the public API** (owner, 2026-12-27: "Is there a way for the bot to post into a telegram channel when a corresponding event is available and added to the website?" and "We would want a way to configure it to post just events for columbus to start"). Used by COL&B Telegram Event Intake 0.5.0 to post new events to Telegram.

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: COL&B Telegram Event Intake
  * Description: Reads event announcements from an approved list of Telegram channels and puts them in the Community Events Calendar's review queue (never publishes them), and posts newly published calendar events to chosen Telegram groups or channels.
- * Version: 0.5.0
+ * Version: 0.6.0
  * Author: RA Marketing
  * Requires PHP: 7.4
  * Requires Plugins: community-events-calendar
@@ -11,7 +11,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CTI_VERSION', '0.5.0' );
+define( 'CTI_VERSION', '0.6.0' );
 define( 'CTI_DIR', plugin_dir_path( __FILE__ ) );
 // The Community Events Calendar release that first shipped the intake API.
 define( 'CTI_MIN_CEC_VERSION', '1.47.0' );
@@ -47,7 +47,7 @@ add_action( 'plugins_loaded', array( 'CTI_Install', 'maybe_upgrade' ) );
 add_action( 'plugins_loaded', array( 'CTI_Receiver', 'init' ) );
 add_action( 'plugins_loaded', array( 'CTI_Processor', 'init' ) );
 add_action( 'plugins_loaded', array( 'CTI_Admin', 'init' ) );
-// 0.5.0: post newly published events to Telegram.
+// 0.6.0: post newly published events to Telegram.
 add_action( 'plugins_loaded', array( 'CTI_Announce_Queue', 'init' ) );
 add_action( 'plugins_loaded', array( 'CTI_Announce_Sender', 'init' ) );
 add_action( 'plugins_loaded', array( 'CTI_Announce_Runner', 'init' ) );

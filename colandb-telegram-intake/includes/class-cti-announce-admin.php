@@ -30,7 +30,7 @@ final class CTI_Announce_Admin {
 	public static function render() {
 		$all = CTI_Announce_Config::all();
 		echo '<h2>Post new events to Telegram</h2>';
-		echo '<p>When an event is published on the calendar, the bot posts it to each feed below that is on and that the event fits: its title, date, place, admission and a link to its page. Events published within a couple of minutes of each other go out together as one post. Each event is posted only once per feed, even if it is edited or published again later. Events published with "Don\'t email subscribers" are still posted; to keep one event off Telegram, tick "Don\'t post this event to Telegram" on its edit screen. Online events have no place, so they only go to a feed with no state or cities.</p>';
+		echo '<p>When an event is published on the calendar, the bot posts it to each feed below that is on and that the event fits: its flyer, title, date and time, place, admission, host, a short summary, the ticket link and a link to its page. Each event is its own post; events published together go out a few seconds apart once nobody has published for the wait below. Each event is posted only once per feed, even if it is edited or published again later. Events published with "Don\'t email subscribers" are still posted; to keep one event off Telegram, tick "Don\'t post this event to Telegram" on its edit screen. Online events have no place, so they only go to a feed with no state or cities.</p>';
 		if ( ! function_exists( 'cec_get_public_event' ) || ! has_action( 'transition_post_status', array( 'CEC_Went_Live', 'on_status_transition' ) ) ) {
 			echo '<div class="notice notice-warning inline"><p>This needs Community Events Calendar 1.68.0 or later. Until then nothing is posted.</p></div>';
 		}
@@ -57,7 +57,7 @@ final class CTI_Announce_Admin {
 			echo '</tr>';
 		}
 		echo '</tbody></table>';
-		printf( '<p><label>Wait <input type="number" min="0" max="30" name="wait_minutes" value="%s" style="width:4em;"> minutes after the last newly published event before posting, so events published together share one post.</label></p>', esc_attr( (string) round( (int) $all['wait'] / 60, 1 ) ) );
+		printf( '<p><label>Wait <input type="number" min="0" max="30" name="wait_minutes" value="%s" style="width:4em;"> minutes after the last newly published event before posting, so a batch being published goes out together.</label></p>', esc_attr( (string) round( (int) $all['wait'] / 60, 1 ) ) );
 		echo '<p class="description">Group or channel: the chat ID (a number starting -100) or the public @username. The bot must be a member of a group, or an admin allowed to post in a channel. Topic number: in a group with topics, the number at the end of the topic\'s link (t.me/c/…/<strong>12</strong>); leave empty for a channel or a group without topics. Cities are separated by commas and spelled as on the calendar\'s City filter. To remove a feed, empty its name and group.</p>';
 		submit_button( 'Save' );
 		echo '</form>';
@@ -69,6 +69,24 @@ final class CTI_Announce_Admin {
 			}
 		}
 		echo '</p>';
+
+		$feeds = array_filter(
+			$all['feeds'],
+			static function ( $f ) {
+				return '' !== $f['chat'];
+			}
+		);
+		if ( $feeds ) {
+			echo '<h3>Try it with a real event</h3><p>Sends the post a published event would get, flyer and all, to the feed you choose. Nothing is published or emailed, and the event can still be posted normally later.</p>';
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . wp_nonce_field( self::ACTION, '_wpnonce', true, false ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '"><input type="hidden" name="do" value="sample">';
+			echo '<label>Event ID <input type="number" min="1" name="event_id" style="width:7em;" required></label> <label>to <select name="feed">';
+			foreach ( $feeds as $f ) {
+				echo '<option value="' . esc_attr( $f['key'] ) . '">' . esc_html( $f['label'] ) . '</option>';
+			}
+			echo '</select></label> <button type="submit" class="button">Send this event\'s post</button></form>';
+			echo '<p class="description">The event ID is the number in its edit link (post=<strong>123</strong>). It must be published.</p>';
+		}
 		self::render_log();
 	}
 
@@ -127,6 +145,20 @@ final class CTI_Announce_Admin {
 				$r   = CTI_Announce_Sender::send( $feed, CTI_Announce_Format::test_message( $feed ) );
 				$msg = 'Test post sent to "' . $feed['label'] . '". Check that it arrived in the right place.';
 				CTI_Log::add( 0, 0, is_wp_error( $r ) ? 'announce_test_failed' : 'announce_test', $feed['key'] . ': ' . ( is_wp_error( $r ) ? $r->get_error_message() : 'test post sent to ' . $feed['chat'] . ( $feed['topic'] ? ' topic ' . $feed['topic'] : '' ) ) );
+				break;
+			case 'sample':
+				$feed  = CTI_Announce_Config::feed( isset( $_POST['feed'] ) ? sanitize_key( $_POST['feed'] ) : '' );
+				$id    = isset( $_POST['event_id'] ) ? (int) $_POST['event_id'] : 0;
+				$event = function_exists( 'cec_get_public_event' ) ? cec_get_public_event( $id ) : null;
+				if ( ! $feed || '' === $feed['chat'] ) {
+					$r = new WP_Error( 'cti_feed', 'That feed has no group or channel.' );
+				} elseif ( ! $event ) {
+					$r = new WP_Error( 'cti_event', 'Event #' . $id . ' is not a published event.' );
+				} else {
+					$r   = CTI_Announce_Sender::send_event( $feed, $event );
+					$msg = 'Sent the post for "' . $event['title_plain'] . '" to "' . $feed['label'] . '".' . ( ! is_wp_error( $r ) && ! empty( $r['cti_note'] ) ? ' ' . $r['cti_note'] : '' );
+				}
+				CTI_Log::add( 0, 0, is_wp_error( $r ) ? 'announce_test_failed' : 'announce_test', ( $feed ? $feed['key'] : '?' ) . ': sample post for event #' . $id . ( is_wp_error( $r ) ? ' failed: ' . $r->get_error_message() : ' sent' ) );
 				break;
 			case 'again':
 				$id = isset( $_POST['row'] ) ? (int) $_POST['row'] : 0;

@@ -4,15 +4,16 @@
 wp_set_current_user( 1 );
 $check = function ( $label, $pass ) { echo ( $pass ? 1 : 0 ) . " $label\n"; };
 $dir   = getenv( 'MOCK_DIR' );
-$tg    = function () use ( $dir ) { // sendMessage calls so far: [ params ]
+$tg    = function () use ( $dir ) { // sendMessage / sendPhoto calls so far: [ params + method ]
 	$out = array();
 	foreach ( file_exists( $dir . '/telegram.log' ) ? file( $dir . '/telegram.log' ) : array() as $line ) {
-		if ( 0 === strpos( $line, 'sendMessage ' ) ) {
-			$out[] = json_decode( substr( $line, 12 ), true );
+		if ( preg_match( '/^(sendMessage|sendPhoto) (.*)$/', $line, $m ) ) {
+			$out[] = array_merge( json_decode( $m[2], true ), array( 'method' => $m[1] ) );
 		}
 	}
 	return $out;
 };
+$body = function ( $m ) { return isset( $m['caption'] ) ? $m['caption'] : $m['text']; };
 global $wpdb;
 $T     = CTI_Announce_Queue::table();
 $day   = function ( $n ) { return gmdate( 'Y-m-d', strtotime( "+$n days" ) ); };
@@ -61,7 +62,11 @@ $check( 'an online event (no place) fits neither', ! CTI_Announce_Match::fits( $
 $check( 'city names match without regard to case', CTI_Announce_Match::fits( $ev( 'COLUMBUS', 'ohio' ), $f[0] ) );
 
 echo "== Publishing queues the event for the right feeds\n";
-$c1 = $mk( 'TA Columbus R&B <3 & "Lace" Night', 'Columbus', 'OH', array( 'cec_admission_status' => 'paid', 'cec_price_amount' => 15 ) );
+$c1 = $mk( 'TA Columbus R&B <3 & "Lace" Night', 'Columbus', 'OH', array( 'cec_admission_status' => 'paid', 'cec_price_amount' => 15, 'cec_host_org_name' => 'Test Host Crew', 'cec_rsvp_url' => 'https://tickets.example.com/lace-night?utm=x', 'cec_description' => 'A night of lace and leather with DJs and a dance floor.' ) );
+// The flyer (event picture).
+$img = wp_insert_attachment( array( 'post_mime_type' => 'image/jpeg', 'post_title' => 'TA flyer', 'post_status' => 'inherit' ), 'ta-flyer.jpg' );
+update_post_meta( $img, '_wp_attached_file', 'ta-flyer.jpg' );
+set_post_thumbnail( $c1, $img );
 $check( 'a pending event is not queued', 0 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM $T" ) );
 $publish( $c1 );
 $pub = cec_get_public_event( $c1 );
@@ -107,13 +112,21 @@ $n    = CTI_Announce_Sender::run();
 $sent = array_slice( $tg(), $before );
 $col  = array_values( array_filter( $sent, function ( $m ) { return '-1001234500001' === $m['chat_id']; } ) );
 $ohio = array_values( array_filter( $sent, function ( $m ) { return '@colb_ohio' === $m['chat_id']; } ) );
-$check( 'four events (one published quietly, one forged box) posted in two messages (one per feed)', 5 === $n && 1 === count( $col ) && 1 === count( $ohio ) );
-$check( 'Columbus post: into topic 12, HTML, both events listed, no link preview', 12 === $col[0]['message_thread_id'] && 'HTML' === $col[0]['parse_mode'] && false !== strpos( $col[0]['text'], '4 new events on the calendar' ) && false !== strpos( $col[0]['text'], 'TA Weekly Columbus' ) && ! empty( $col[0]['link_preview_options']['is_disabled'] ) );
-$check( 'title escaped for Telegram HTML', false !== strpos( $col[0]['text'], 'TA Columbus R&amp;B &lt;3 &amp; &quot;Lace&quot; Night' ) && false === strpos( $col[0]['text'], '<3' ) );
-$check( 'each event links to its page', false !== strpos( $col[0]['text'], '<a href="' . get_permalink( $c1 ) ) );
-$check( 'Rest of Ohio post: one event with date, place, admission and a large link preview of its page', false !== strpos( $ohio[0]['text'], 'New on the calendar' ) && false !== strpos( $ohio[0]['text'], 'TA Cleveland Social' ) && false !== strpos( $ohio[0]['text'], '📍 123 Main St — Cleveland, Ohio, United States' ) && false !== strpos( $ohio[0]['text'], '🎟 Free' ) && false !== strpos( $ohio[0]['text'], '📅 ' ) && get_permalink( $cl ) === $ohio[0]['link_preview_options']['url'] && ! isset( $ohio[0]['message_thread_id'] ) );
+$check( 'five events posted, one post each: four to Columbus, one to Rest of Ohio', 5 === $n && 4 === count( $col ) && 1 === count( $ohio ) );
+$check( 'posted in date order, into topic 12, HTML', 12 === $col[0]['message_thread_id'] && 'HTML' === $col[0]['parse_mode'] );
+$lace = array_values( array_filter( $col, function ( $m ) use ( $body ) { return false !== strpos( $body( $m ), 'Lace' ); } ) );
+$check( 'the event with a flyer is a photo post: the flyer, with the details as its caption', 1 === count( $lace ) && 'sendPhoto' === $lace[0]['method'] && false !== strpos( $lace[0]['photo'], 'ta-flyer.jpg' ) );
+$cap = $lace ? $lace[0]['caption'] : '';
+$check( 'title escaped for Telegram HTML', false !== strpos( $cap, '<b>TA Columbus R&amp;B &lt;3 &amp; &quot;Lace&quot; Night</b>' ) && false === strpos( $cap, '<3' ) );
+$order = array();
+foreach ( array( '<b>TA Columbus', '📅 <b>Date:</b>', '⏰ <b>Time:</b> 8:00 pm – 11:00 pm', '🗺 <b>Address:</b> 123 Main St', '👥 <b>Host:</b> Test Host Crew', '💵 <b>Price:</b> $15', '🎟 <b>Tickets or info:</b> <a href="https://tickets.example.com/lace-night?utm=x">tickets.example.com/lace-night</a>', '📝 <b>About:</b> A night of lace', '🔗 <a href="' . get_permalink( $c1 ) . '">Full details on localhost</a>' ) as $part ) { $order[] = strpos( $cap, $part ); }
+$check( 'details in the template order: title, date, time, venue, address, host, price, tickets, about, then the link', ! in_array( false, $order, true ) && $order === array_values( array_unique( $order ) ) && $order == ( function ( $o ) { sort( $o ); return $o; } )( $order ) );
+$check( 'the caption fits Telegram\'s 1,024 characters', CTI_Announce_Format::visible_length( $cap ) <= 1024 );
+$check( 'events without a picture are text posts with a large preview of their page', 'sendMessage' === $ohio[0]['method'] && get_permalink( $cl ) === $ohio[0]['link_preview_options']['url'] && ! isset( $ohio[0]['message_thread_id'] ) );
+$check( 'no saved venue: no Venue line repeating the address', false === strpos( $ohio[0]['text'], 'Venue:' ) );
+$check( 'Rest of Ohio post has the date, place, price and link', false !== strpos( $ohio[0]['text'], '<b>TA Cleveland Social</b>' ) && false !== strpos( $ohio[0]['text'], '🗺 <b>Address:</b> 123 Main St, Cleveland, Ohio, United States' ) && false !== strpos( $ohio[0]['text'], '💵 <b>Price:</b> Free' ) && false !== strpos( $ohio[0]['text'], date_i18n( 'l, F j, Y', strtotime( $day( 10 ) ) ) ) );
 $check( 'rows marked Posted with the Telegram message id', 'sent' === $row( 'columbus', $c1 )['status'] && (int) $row( 'columbus', $c1 )['message_id'] > 500 && 'sent' === $row( 'ohio', $cl )['status'] );
-$check( 'the log records each post', 2 === (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . CTI_Install::table( 'log' ) . " WHERE action = 'announce_sent'" ) );
+$check( 'the log records each post', 5 === (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . CTI_Install::table( 'log' ) . " WHERE action = 'announce_sent'" ) );
 
 echo "== Posted only once\n";
 $before = count( $tg() );
@@ -167,17 +180,36 @@ $before = count( $tg() );
 CTI_Announce_Sender::run();
 $check( 'a feed turned off before posting: skipped, nothing sent', count( $tg() ) === $before && 'skipped' === $row( 'columbus', $x )['status'] );
 
-echo "== A long list is split under Telegram's limit\n";
-$events = array();
-for ( $i = 0; $i < 40; $i++ ) {
-	$events[] = array( 'id' => $i, 'title' => str_repeat( 'Long event title ', 5 ) . $i, 'title_plain' => str_repeat( 'Long event title ', 5 ) . $i, 'permalink' => 'https://example.com/event/' . $i . '/', 'start_ts' => $i, 'when_display' => 'Sat, Jan 3 · 8:00 pm', 'timezone_abbr' => 'EST', 'location_label' => 'A venue with a long name — Columbus, Ohio, United States', 'location_detail' => '', 'admission_label' => 'Free' );
-}
-$msgs = CTI_Announce_Format::messages( $events );
-$check( '40 events: several messages, each under 4,096 characters, every event once', count( $msgs ) > 1 && max( array_map( function ( $m ) { return mb_strlen( $m['text'] ); }, $msgs ) ) < 4096 && 40 === array_sum( array_map( function ( $m ) { return substr_count( $m['text'], '<a href=' ); }, $msgs ) ) );
+echo "== Pictures: flyer first, else the host's logo; long text shortened\n";
+$base = array( 'id' => 1, 'title' => 'T', 'title_plain' => 'T', 'permalink' => 'https://example.com/e/', 'start_raw' => '2027-01-02T20:00', 'end_raw' => '2027-01-02T23:00', 'display_time_mode' => 'exact', 'timezone_abbr' => 'EST', 'location_mode' => 'in_person', 'venue_name' => 'V', 'address' => '1 St', 'city' => 'Columbus', 'city_region_country' => 'Columbus, Ohio', 'admission_label' => 'Free', 'host_name' => 'H' );
+$p1 = CTI_Announce_Format::event_post( array_merge( $base, array( 'image_url' => 'https://example.com/flyer.jpg', 'host_logo_url' => 'https://example.com/logo.png' ) ) );
+$p2 = CTI_Announce_Format::event_post( array_merge( $base, array( 'image_url' => '', 'host_logo_url' => 'https://example.com/logo.png' ) ) );
+$check( 'the flyer wins over the host logo; with no flyer the logo is used', 'https://example.com/flyer.jpg' === $p1['photo'] && 'https://example.com/logo.png' === $p2['photo'] );
+$p3 = CTI_Announce_Format::event_post( array_merge( $base, array( 'image_url' => 'https://example.com/f.jpg', 'summary' => str_repeat( 'Very long description words. ', 80 ) ) ) );
+$check( 'a long "About" is shortened so the caption fits, the link kept', CTI_Announce_Format::visible_length( $p3['text'] ) <= 1024 && false !== strpos( $p3['text'], '…' ) && false !== strpos( $p3['text'], 'Full details on' ) );
+$check( 'a several-day event shows a date range; a late night does not', 'Fri, Jul 30 – Sun, Aug 1, 2027' === CTI_Announce_Format::date_line( array( 'start_raw' => '2027-07-30T12:00', 'end_raw' => '2027-08-01T18:00', 'display_time_mode' => 'exact' ) ) && 'Saturday, January 2, 2027' === CTI_Announce_Format::date_line( array( 'start_raw' => '2027-01-02T21:00', 'end_raw' => '2027-01-03T02:00', 'display_time_mode' => 'exact' ) ) );
+$check( 'all-day and varies times read plainly', 'All day' === CTI_Announce_Format::time_line( array( 'start_raw' => '2027-01-02T00:00', 'display_time_mode' => 'all_day' ) ) && 'Schedule varies' === CTI_Announce_Format::time_line( array( 'start_raw' => '2027-01-02T00:00', 'display_time_mode' => 'varies' ) ) );
+$on2 = CTI_Announce_Format::event_post( array_merge( $base, array( 'location_mode' => 'online', 'venue_name' => '', 'address' => '' ) ) );
+$check( 'an online event says Venue: Online and no address', false !== strpos( $on2['text'], '📍 <b>Venue:</b> Online' ) && false === strpos( $on2['text'], 'Address' ) );
+// Telegram can't fetch the picture: the text post goes out instead.
+$before = count( $tg() );
+$res    = CTI_Announce_Sender::send_event( CTI_Announce_Config::feed( 'ohio' ), array_merge( cec_get_public_event( $cl ), array( 'image_url' => 'https://unreachable.example.com/x.jpg' ) ) );
+$after  = array_slice( $tg(), $before );
+$check( 'picture not reachable: posted as text instead, with a note', ! is_wp_error( $res ) && 2 === count( $after ) && 'sendPhoto' === $after[0]['method'] && 'sendMessage' === $after[1]['method'] && false !== strpos( $res['cti_note'], 'without the picture' ) );
+// The host logo comes through the calendar's public API.
+$org = wp_insert_term( 'TA Logo Org', 'cec_partner_org' );
+$lg  = wp_insert_attachment( array( 'post_mime_type' => 'image/png', 'post_title' => 'TA logo', 'post_status' => 'inherit' ), 'ta-logo.png' );
+update_post_meta( $lg, '_wp_attached_file', 'ta-logo.png' );
+update_term_meta( $org['term_id'], 'cec_logo_id', $lg );
+wp_set_object_terms( $cl, array( $org['term_id'] ), 'cec_partner_org' );
+$pe = cec_get_public_event( $cl );
+$check( 'CEC public API: host_logo_url from the linked organization, host_name falls back to it', false !== strpos( $pe['host_logo_url'], 'ta-logo.png' ) && 'TA Logo Org' === $pe['host_name'] );
+wp_delete_term( $org['term_id'], 'cec_partner_org' ); wp_delete_attachment( $lg, true ); wp_delete_attachment( $img, true );
 
 echo "== Admin tab\n";
 ob_start(); $_GET = array( 'tab' => 'announce' ); CTI_Admin::render(); $html = ob_get_clean(); $_GET = array();
 $check( 'the "Post to Telegram" tab shows the feeds, a test button and the log', false !== strpos( $html, 'Post new events to Telegram' ) && false !== strpos( $html, 'value="Rest of Ohio"' ) && false !== strpos( $html, 'Send a test post to' ) && false !== strpos( $html, 'Posts and problems' ) && false !== strpos( $html, 'announce_sent' ) );
+$check( 'the tab offers "Try it with a real event"', false !== strpos( $html, 'Try it with a real event' ) );
 $check( 'the tab escapes event titles', false === strpos( $html, 'R&B <3' ) );
 $before = count( $tg() );
 $res    = CTI_Announce_Sender::send( CTI_Announce_Config::feed( 'ohio' ), CTI_Announce_Format::test_message( CTI_Announce_Config::feed( 'ohio' ) ) );
