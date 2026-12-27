@@ -22,6 +22,8 @@
  *     roundup   bool, also post a weekly roundup of the coming week (0.7.0)
  *     link      calendar page the roundup links to ('' = the site's
  *               events calendar) (0.7.0)
+ *     order     how the roundup lists events: 'city' (by city, then
+ *               date) or 'date' (date order only) (0.10.0)
  *   roundup_day   weekday of the weekly roundup, 0 = Sunday … 6 = Saturday
  *   roundup_time  its time of day, "HH:MM" in the site's time zone
  *   support_text  a line at the end of every roundup pointing people to
@@ -57,8 +59,8 @@ final class CTI_Announce_Config {
 			'support_text' => self::SUPPORT_TEXT,
 			'support_url'  => '',
 			'feeds'        => array(
-				array( 'key' => 'columbus', 'label' => 'Columbus', 'on' => false, 'chat' => self::EVENT_BOARD, 'topic' => 0, 'region' => 'Ohio', 'cities' => array( 'Columbus' ), 'except' => array(), 'roundup' => true, 'link' => '' ),
-				array( 'key' => 'ohio', 'label' => 'Rest of Ohio', 'on' => false, 'chat' => self::EVENT_BOARD, 'topic' => 0, 'region' => 'Ohio', 'cities' => array(), 'except' => array( 'Columbus' ), 'roundup' => true, 'link' => '' ),
+				array( 'key' => 'columbus', 'label' => 'Columbus', 'on' => false, 'chat' => self::EVENT_BOARD, 'topic' => 0, 'region' => 'Ohio', 'cities' => array( 'Columbus' ), 'except' => array(), 'roundup' => true, 'link' => '', 'order' => 'date' ),
+				array( 'key' => 'ohio', 'label' => 'Rest of Ohio', 'on' => false, 'chat' => self::EVENT_BOARD, 'topic' => 0, 'region' => 'Ohio', 'cities' => array(), 'except' => array( 'Columbus' ), 'roundup' => true, 'link' => '', 'order' => 'city' ),
 			),
 		);
 	}
@@ -132,6 +134,8 @@ final class CTI_Announce_Config {
 			// Feeds saved before 0.7.0 have no 'roundup': on, as chosen.
 			'roundup' => ! isset( $f['roundup'] ) || ! empty( $f['roundup'] ),
 			'link'    => isset( $f['link'] ) ? esc_url_raw( trim( (string) $f['link'] ) ) : '',
+			// Feeds saved before 0.10.0 have no 'order': by city, as in 0.9.0.
+			'order'   => isset( $f['order'] ) && 'date' === $f['order'] ? 'date' : 'city',
 		);
 	}
 

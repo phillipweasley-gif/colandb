@@ -41,9 +41,9 @@ final class CTI_Announce_Admin {
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( self::ACTION );
 		echo '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '"><input type="hidden" name="do" value="save">';
-		echo '<table class="widefat striped" style="max-width:1200px;"><thead><tr><th>On</th><th>Name</th><th>Telegram group or channel</th><th>Topic number</th><th>State</th><th>Only these cities</th><th>Leave out these cities</th><th>Weekly roundup</th><th>Roundup links to</th></tr></thead><tbody>';
+		echo '<table class="widefat striped" style="max-width:1200px;"><thead><tr><th>On</th><th>Name</th><th>Telegram group or channel</th><th>Topic number</th><th>State</th><th>Only these cities</th><th>Leave out these cities</th><th>Weekly roundup</th><th>Roundup order</th><th>Roundup links to</th></tr></thead><tbody>';
 		$rows   = $all['feeds'];
-		$rows[] = array( 'key' => '', 'label' => '', 'on' => false, 'chat' => '', 'topic' => 0, 'region' => 'Ohio', 'cities' => array(), 'except' => array(), 'roundup' => true, 'link' => '' );
+		$rows[] = array( 'key' => '', 'label' => '', 'on' => false, 'chat' => '', 'topic' => 0, 'region' => 'Ohio', 'cities' => array(), 'except' => array(), 'roundup' => true, 'link' => '', 'order' => 'city' );
 		foreach ( $rows as $i => $f ) {
 			$n = 'feeds[' . (int) $i . ']';
 			echo '<tr>';
@@ -55,6 +55,7 @@ final class CTI_Announce_Admin {
 			printf( '<td><input type="text" name="%s[cities]" value="%s" placeholder="any" style="width:12em;"></td>', esc_attr( $n ), esc_attr( implode( ', ', $f['cities'] ) ) );
 			printf( '<td><input type="text" name="%s[except]" value="%s" placeholder="none" style="width:12em;"></td>', esc_attr( $n ), esc_attr( implode( ', ', $f['except'] ) ) );
 			printf( '<td><input type="hidden" name="%1$s[roundup]" value="0"><input type="checkbox" name="%1$s[roundup]" value="1" %2$s aria-label="Weekly roundup"></td>', esc_attr( $n ), checked( $f['roundup'], true, false ) );
+			printf( '<td><select name="%1$s[order]" aria-label="Roundup order"><option value="city" %2$s>By city, then date</option><option value="date" %3$s>By date</option></select></td>', esc_attr( $n ), selected( $f['order'], 'city', false ), selected( $f['order'], 'date', false ) );
 			printf( '<td><input type="url" name="%s[link]" value="%s" placeholder="%s" style="width:14em;"></td>', esc_attr( $n ), esc_attr( $f['link'] ), esc_attr( '' === $f['key'] ? '' : 'the events calendar' ) );
 			echo '</tr>';
 		}
@@ -67,7 +68,7 @@ final class CTI_Announce_Admin {
 		}
 		printf( '</select></label> <label>at <input type="time" name="roundup_time" value="%s"></label> (site time). It lists the events in the following 7 days, through the day before the next roundup.</p>', esc_attr( $all['roundup_time'] ) );
 		printf( '<p><label>Support line at the end of each roundup<br><input type="text" name="support_text" value="%s" style="width:40em;max-width:100%%;"></label><br><label>linking to <input type="url" name="support_url" value="%s" placeholder="%s" style="width:28em;max-width:100%%;"></label> <span class="description">It ends with "Find support and crisis lines". Empty the text to leave the line out.</span></p>', esc_attr( $all['support_text'] ), esc_attr( $all['support_url'] ), esc_attr( '' !== CTI_Announce_Config::support_url() ? CTI_Announce_Config::support_url() : 'the mental health support page' ) );
-		echo '<p class="description">Group or channel: the chat ID (a number starting -100) or the public @username. The bot must be a member of a group, or an admin allowed to post in a channel. Topic number: in a group with topics, the number at the end of the topic\'s link (t.me/c/…/<strong>12</strong>); leave empty for a channel or a group without topics. Cities are separated by commas and spelled as on the calendar\'s City filter. To remove a feed, empty its name and group. Weekly roundup: once a week, one post (or a few, in a busy week) listing every event in the feed\'s area for the coming week, by day, with a link to the calendar; it is only posted while the feed is on. Roundup links to: the calendar page the roundup ends with, for example the city\'s events page; empty means the events calendar.</p>';
+		echo '<p class="description">Group or channel: the chat ID (a number starting -100) or the public @username. The bot must be a member of a group, or an admin allowed to post in a channel. Topic number: in a group with topics, the number at the end of the topic\'s link (t.me/c/…/<strong>12</strong>); leave empty for a channel or a group without topics. Cities are separated by commas and spelled as on the calendar\'s City filter. To remove a feed, empty its name and group. Weekly roundup: once a week, one post (or a few, in a busy week) listing every event in the feed\'s area for the coming week, by day, with a link to the calendar; it is only posted while the feed is on. Roundup order: \'By city, then date\' puts each city under its own heading, for a feed that covers several cities; \'By date\' lists every event in date order with its town after the venue, for a feed around one city. Roundup links to: the calendar page the roundup ends with, for example the city\'s events page; empty means the events calendar.</p>';
 		submit_button( 'Save' );
 		echo '</form>';
 

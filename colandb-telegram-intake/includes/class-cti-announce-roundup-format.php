@@ -4,7 +4,10 @@
  * coming week, then a link to the calendar. Since 0.9.0 grouped by city
  * (A–Z, online last), each city's events in date order with the day, time,
  * linked title and venue (owner, 2026-12-27: "I feel like it should be
- * sorted by city and then date"). Owner, 2026-12-27, asked how events already on
+ * sorted by city and then date"). Since 0.10.0 a feed can list in date
+ * order only instead, with the town after the venue (owner, 2026-12-27:
+ * "The columbus one can be sorted by date. since it's all in the same city
+ * but the regional one should be by city then date"). Owner, 2026-12-27, asked how events already on
  * the calendar get to Telegram ("Do we have a once a week post for events
  * for the coming week?") and chose a weekly roundup post.
  *
@@ -30,10 +33,16 @@ final class CTI_Announce_Roundup_Format {
 		// Units that are never split: each city's first event carries the
 		// city's heading with it.
 		$units = array();
-		foreach ( self::by_city( $events ) as $city => $list ) {
-			foreach ( $list as $i => $e ) {
-				$line    = self::line( $e );
-				$units[] = 0 === $i ? "\n" . '<b>📍 ' . CTI_Announce_Format::esc( $city ) . '</b>' . "\n" . $line : $line;
+		if ( isset( $feed['order'] ) && 'date' === $feed['order'] ) {
+			foreach ( self::by_date( $events ) as $e ) {
+				$units[] = self::line( $e, $feed['label'] );
+			}
+		} else {
+			foreach ( self::by_city( $events ) as $city => $list ) {
+				foreach ( $list as $i => $e ) {
+					$line    = self::line( $e );
+					$units[] = 0 === $i ? "\n" . '<b>📍 ' . CTI_Announce_Format::esc( $city ) . '</b>' . "\n" . $line : $line;
+				}
 			}
 		}
 
@@ -112,12 +121,32 @@ final class CTI_Announce_Roundup_Format {
 		return $groups;
 	}
 
-	/** "• Tue, Dec 29 · 7:00 pm  Title — Venue" (title linked to its page). */
-	public static function line( $e ) {
+	/** Every event in date and time order (0.10.0). */
+	public static function by_date( $events ) {
+		$events = array_values( $events );
+		usort(
+			$events,
+			static function ( $a, $b ) {
+				return strcmp( (string) $a['start_raw'], (string) $b['start_raw'] );
+			}
+		);
+		return $events;
+	}
+
+	/**
+	 * "• Tue, Dec 29 · 7:00 pm  Title — Venue" (title linked to its page).
+	 * With $area (a date-order roundup, 0.10.0) the town follows the venue,
+	 * "— Venue, Westerville", unless it is the feed's own city ($area), and
+	 * an online event says "— Online".
+	 */
+	public static function line( $e, $area = null ) {
 		$title = '' !== (string) $e['title_plain'] ? $e['title_plain'] : $e['title'];
 		$when  = date_i18n( 'D, M j', strtotime( $e['start_raw'] ) ) . ' · ' . self::time( $e );
 		$out   = '• <b>' . CTI_Announce_Format::esc( $when ) . '</b> <a href="' . CTI_Announce_Format::esc( $e['permalink'] ) . '">' . CTI_Announce_Format::esc( $title ) . '</a>';
 		$venue = self::venue( $e );
+		if ( null !== $area ) {
+			$venue = implode( ', ', array_filter( array( $venue, self::town( $e, $area ) ), 'strlen' ) );
+		}
 		return $out . ( '' !== $venue ? ' — ' . CTI_Announce_Format::esc( $venue ) : '' );
 	}
 
@@ -144,6 +173,15 @@ final class CTI_Announce_Roundup_Format {
 			$venue = ''; // No saved venue: the calendar shows the address as its name.
 		}
 		return trim( $venue );
+	}
+
+	/** The town for a date-order line: '' for the feed's own city or no city, "Online" online. */
+	private static function town( $e, $area ) {
+		if ( isset( $e['location_mode'] ) && 'online' === $e['location_mode'] ) {
+			return 'Online';
+		}
+		$city = trim( isset( $e['city'] ) ? (string) $e['city'] : '' );
+		return 0 === strcasecmp( $city, trim( (string) $area ) ) ? '' : $city;
 	}
 
 	/** "Tue, Dec 29 – Mon, Jan 4". */
