@@ -2,6 +2,19 @@
 
 Versions follow semver: PATCH = fixes, MINOR = features.
 
+## 0.6.0
+
+**Each new event is its own Telegram post, with its flyer and the details in the Event Board template's order** (owner, 2026-12-27, after the first test post: "It should post the flyer and all the pertinent details along with a link to the colandb.com post", and "Much like the template we used for CLC we should post the details in a consistent format that's easy to follow. So, Poster/Image or Logo of the host (Flyer should be the default), then the event details, then the link to the event").
+
+- **Picture first:** the event's flyer (its picture on the calendar); with none, the linked host organization's logo; with neither, a text post with a preview of the event page. If Telegram can't fetch the picture, the text post goes out and the row notes it.
+- **Then the details**, labelled as in the pinned "How to post an event" template: title, Date, Time, Venue, Address, Host, Price, Tickets or info, About (shortened so a caption stays within Telegram's 1,024 characters). No Venue line when there's no saved venue (the calendar would only repeat the address).
+- **Then the link** to the event's page on colandb.com.
+- **One post per event**, in date order, 3 seconds apart (filter `cti_announce_gap`), instead of one combined list. The wait before posting still applies. A Telegram outage stops the rest of the batch until the retry; a permanent error on one event doesn't stop the others.
+- **"Try it with a real event"** on the Post to Telegram tab: sends a published event's post to a feed without recording it, so the event still posts normally later. Logged.
+- Needs Community Events Calendar 1.69.0 for the summary, ticket link, address, host and host logo (older versions: those lines are left out).
+
+**Verified** in the local WordPress kit against a fake Telegram: `tests/telegram-announce-e2e.sh` 62/62 (new: photo posts with the flyer, the logo fallback, text fallback when the picture can't be fetched, template order and labels, caption length, several-day and late-night dates, all-day and varies times, online events, no repeated venue, the sample button). Regression: `tests/telegram-intake-e2e.sh` 109/109.
+
 ## 0.5.0
 
 **Posts newly published events to Telegram, by area** (owner, 2026-12-27: "Is there a way for the bot to post into a telegram channel when a corresponding event is available and added to the website?", "We would want a way to configure it to post just events for columbus to start", and "a regional events option as well that excludes columbus but posts the rest of ohio").

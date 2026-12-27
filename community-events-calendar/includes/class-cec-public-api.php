@@ -23,6 +23,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  * for online events) and 'image_url' (the event picture shown on its page,
  * '' when none), and 'location_detail' (the venue line shown under
  * "In Person & Online" for a hybrid event, else '').
+ * 1.69.0 adds 'summary' (plain text, about 45 words: the excerpt, else the
+ * start of the description) and 'ticket_url' (the page's "Register" link
+ * when the event uses an outside ticket page, else ''), 'address' (the
+ * street address shown under the venue), 'host_name' (the host typed in,
+ * else the first linked organization that isn't hidden) and
+ * 'host_logo_url' (that organization's logo, else '').
  *
  * Bump CEC_PUBLIC_API_VERSION if a returned key is removed or changes
  * meaning; adding a key is backward compatible.
@@ -82,6 +88,30 @@ class CEC_Public_API {
 		$event['city']    = $place['city'];
 		$event['region']  = $place['region'];
 		$event['country'] = $place['country'];
+		// 1.69.0: a short plain-text summary (the excerpt, else the start of
+		// the description, as the page's search description uses) and the
+		// "Register" button's link when the event uses an outside ticket page.
+		$event['summary']    = wp_trim_words( CEC_Event_Helper::plain_text( $data['excerpt'] ? $data['excerpt'] : $data['content'] ), 45, '…' );
+		$event['ticket_url'] = ( 'external' === $data['rsvp_mode'] && $data['rsvp_url'] ) ? esc_url_raw( $data['rsvp_url'] ) : '';
+		// The street address shown under the venue, and the host as the page
+		// shows it: the host typed in, else the first linked organization
+		// (never a hidden one), with that organization's logo.
+		$event['address']       = (string) $data['address'];
+		$event['host_name']     = CEC_Event_Helper::plain_text( (string) $data['host_org_name'] );
+		$event['host_logo_url'] = '';
+		$orgs                   = get_the_terms( $event_id, 'cec_partner_org' );
+		foreach ( ( $orgs && ! is_wp_error( $orgs ) ) ? $orgs : array() as $org ) {
+			if ( CEC_Org_Visibility::is_hidden( $org->term_id ) ) {
+				continue;
+			}
+			if ( '' === $event['host_name'] ) {
+				$event['host_name'] = CEC_Event_Helper::plain_text( $org->name );
+			}
+			$logo_id                = (int) get_term_meta( $org->term_id, 'cec_logo_id', true );
+			$logo                   = $logo_id ? wp_get_attachment_image_url( $logo_id, 'large' ) : '';
+			$event['host_logo_url'] = $logo ? $logo : esc_url_raw( (string) get_term_meta( $org->term_id, 'cec_logo', true ) );
+			break;
+		}
 		$image            = get_the_post_thumbnail_url( $event_id, 'large' );
 		$event['image_url'] = $image ? $image : '';
 

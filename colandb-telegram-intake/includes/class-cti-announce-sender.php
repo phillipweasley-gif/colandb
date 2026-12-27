@@ -3,8 +3,9 @@
  * Posts queued new events to Telegram (0.5.0).
  *
  * A feed's queue is posted once nothing new has joined it for the wait
- * (Settings, 2 minutes by default), so events published together go out
- * as one post; a queue older than 15 minutes is posted anyway. Each event
+ * (Settings, 2 minutes by default); a queue older than 15 minutes is
+ * posted anyway. Since 0.6.0 each event is its own post with its flyer,
+ * in date order, 3 seconds apart. Each event
  * is looked up again just before posting: one that was unpublished,
  * cancelled, is already over or no longer fits the feed is left out and
  * the reason recorded. A Telegram failure is retried later (5 tries);
@@ -105,37 +106,69 @@ final class CTI_Announce_Sender {
 			return 0;
 		}
 
-		$first_id = 0;
-		foreach ( CTI_Announce_Format::messages( $ok ) as $i => $message ) {
-			$result = self::send( $feed, $message );
+		// One post per event, with its flyer (0.6.0), in date order, a few
+		// seconds apart so a big batch stays under Telegram's limits.
+		uasort(
+			$ok,
+			static function ( $a, $b ) {
+				return (int) $a['start_ts'] - (int) $b['start_ts'];
+			}
+		);
+		$posted = 0;
+		foreach ( $ok as $row_id => $event ) {
+			if ( $posted ) {
+				sleep( (int) apply_filters( 'cti_announce_gap', 3 ) );
+			}
+			$result = self::send_event( $feed, $event );
 			if ( is_wp_error( $result ) ) {
-				if ( $i > 0 ) {
-					// Part of the list went out: don't repeat it on a retry.
-					self::mark( array_keys( $ok ), 'failed', 'Only part of a long post went out: ' . $result->get_error_message(), $first_id );
-					return count( $ok );
+				$row = wp_list_filter( $rows, array( 'id' => (string) $row_id ) );
+				self::failure( $feed, $row ? $row : $rows, array( $row_id ), $result );
+				if ( 'cti_retry' === $result->get_error_code() ) {
+					break; // Telegram is struggling: leave the rest for the retry.
 				}
-				self::failure( $feed, $rows, array_keys( $ok ), $result );
-				return 0;
+				continue;
 			}
-			if ( ! $first_id && isset( $result['message_id'] ) ) {
-				$first_id = (int) $result['message_id'];
-			}
+			$message_id = isset( $result['message_id'] ) ? (int) $result['message_id'] : 0;
+			self::mark( array( $row_id ), 'sent', ! empty( $result['cti_note'] ) ? $result['cti_note'] : '', $message_id );
+			CTI_Log::add( 0, 0, 'announce_sent', sprintf( '%s: posted event #%d to %s%s (message %d)%s', $key, (int) $event['id'], $feed['chat'], $feed['topic'] ? ' topic ' . $feed['topic'] : '', $message_id, ! empty( $result['cti_note'] ) ? '. ' . $result['cti_note'] : '' ) );
+			$posted++;
 		}
-		self::mark( array_keys( $ok ), 'sent', '', $first_id );
-		CTI_Log::add( 0, 0, 'announce_sent', sprintf( '%s: posted %d event(s) to %s%s (message %d): #%s', $key, count( $ok ), $feed['chat'], $feed['topic'] ? ' topic ' . $feed['topic'] : '', $first_id, implode( ', #', wp_list_pluck( $ok, 'id' ) ) ) );
-		return count( $ok );
+		return $posted;
+	}
+
+	/**
+	 * Posts one event: its flyer with the details as the caption, or a text
+	 * post if it has no picture. If Telegram can't fetch the picture, the
+	 * text post goes out instead (noted on the row).
+	 */
+	public static function send_event( $feed, $event ) {
+		$post   = CTI_Announce_Format::event_post( $event );
+		$result = self::send( $feed, $post );
+		if ( is_wp_error( $result ) && '' !== $post['photo'] && 'cti_retry' !== $result->get_error_code() ) {
+			$retry = self::send( $feed, CTI_Announce_Format::without_photo( $event ) );
+			if ( ! is_wp_error( $retry ) ) {
+				$retry['cti_note'] = 'Posted without the picture (' . $result->get_error_message() . ').';
+			}
+			return $retry;
+		}
+		return $result;
 	}
 
 	/** Sends one message to a feed's group topic or channel. */
 	public static function send( $feed, $message ) {
 		$params = array(
 			'chat_id'    => $feed['chat'],
-			'text'       => $message['text'],
 			'parse_mode' => 'HTML',
 		);
 		if ( $feed['topic'] ) {
 			$params['message_thread_id'] = (int) $feed['topic'];
 		}
+		if ( ! empty( $message['photo'] ) ) {
+			$params['photo']   = $message['photo'];
+			$params['caption'] = $message['text'];
+			return CTI_Telegram::call( 'sendPhoto', $params, 60 );
+		}
+		$params['text']                 = $message['text'];
 		$params['link_preview_options'] = '' !== $message['preview_url']
 			? array( 'url' => $message['preview_url'], 'prefer_large_media' => true )
 			: array( 'is_disabled' => true );

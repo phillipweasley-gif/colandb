@@ -258,17 +258,19 @@ Telegram's own IDs are unique too: one queue row per channel + message, and an u
 
 ## 14. Posting new events to Telegram (0.5.0)
 
-Events → Telegram Intake → **Post to Telegram**. Needs Community Events Calendar 1.68.0 (the `cec_event_went_live` signal and the place fields in `cec_get_public_event()`).
+Events → Telegram Intake → **Post to Telegram**. Needs Community Events Calendar 1.68.0 (the `cec_event_went_live` signal and the place fields in `cec_get_public_event()`); 1.69.0 for the summary, ticket link, address, host and host logo.
 
 - **Feeds.** Each row is one destination and the events that go there: a group or channel (chat ID `-100…` or `@username`), an optional topic number, a state, "only these cities" and "leave out these cities". It starts with two feeds, both off: **Columbus** (Ohio, only Columbus) and **Rest of Ohio** (Ohio, not Columbus), pointing at the COL&B Event Board. Places are read the way the calendar's Country / State / City filter reads them, so spell cities as that filter shows them. Online events have no place, so they only go to a feed with no state or cities.
 - **What triggers a post:** an event going from any status to published, under the same rules as the subscriber email: a series is posted once (not each date). An event published with "Don't email subscribers" is still posted; tick **Don't post this event to Telegram** on the event (or send `cti_no_telegram: true` to `/wp/v2/cec_event/<id>`) to keep one off. Pending events and anything in the review queue are never posted.
 - **Once only.** A row per feed and event (`{prefix}cti_announcements`, unique) means an event is never posted twice to a feed, even if it is edited, unpublished and published again.
-- **Together.** The post waits until no new event has been published for the wait (2 minutes by default; at most 15 minutes after the first), then events published together go out as one post in date order. A single event gets a link preview of its page (its picture); a list doesn't. Long lists are split under Telegram's 4,096-character limit.
+- **The post (0.6.0).** One post per event: the flyer (else the host organization's logo) with the details as its caption, in the Event Board template's order (Date, Time, Venue, Address, Host, Price, Tickets or info, About), then the link to the event page. No picture: a text post with a preview of the page. "About" is shortened to fit Telegram's 1,024-character caption limit.
+- **Timing.** Posting waits until no new event has been published for the wait (2 minutes by default; at most 15 minutes after the first), then posts the batch in date order, 3 seconds apart.
+- **Try it with a real event:** the tab sends a published event's post to a feed without recording it.
 - **Checked again** just before posting: an event that was unpublished, cancelled, is over or no longer fits the feed is left out, with the reason.
 - **Right away.** WP-Cron is off on colandb.com, so after a publish the site calls itself (`POST /wp-json/colandb-intake/v1/announce`, key `X-CTI-Announce-Key`, an HMAC of the webhook secret, never stored) and that call waits out the wait, then posts. WP-Cron's 5-minute run is the backup. Filter `cti_announce_on_publish` turns the self-call off.
 - **Failures.** Telegram being down is retried (5 tries, 5 min → 3 h apart). A permanent error (chat not found, no right to post) marks the row Failed, emails the site admin once per 6 hours, and shows **Post again**. Every post, skip and failure is in the tab's table and log.
 - **Telegram side.** Group: the bot must be a member (it is in the Event Board). Channel: add the bot as an admin with **Post messages** on. To find a channel's ID, post anything in it once the bot is an admin; it appears under Settings → "Recently ignored". Use **Send a test post** to check the destination.
-- Filters: `cti_announce_heading` (the bold first line), `cti_announce_wait` (seconds).
+- Filters: `cti_announce_wait` (seconds), `cti_announce_gap` (seconds between posts).
 
 ## Files
 

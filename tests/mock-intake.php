@@ -52,6 +52,14 @@ if ( preg_match( '#^/bot([^/]+)/(\w+)$#', $path, $m ) ) {
 			tg_ok( true );
 		case 'getChatAdministrators':
 			tg_ok( array( array( 'status' => 'creator', 'user' => array( 'id' => 777, 'is_bot' => false, 'first_name' => 'Owner' ) ), array( 'status' => 'administrator', 'user' => array( 'id' => 123456, 'is_bot' => true, 'first_name' => 'Bot' ) ) ) );
+		case 'sendPhoto':
+			// 0.6.0: a picture Telegram can't fetch (URL with "unreachable").
+			if ( false !== strpos( (string) $p['photo'], 'unreachable' ) ) {
+				http_response_code( 400 );
+				echo json_encode( array( 'ok' => false, 'description' => 'Bad Request: failed to get HTTP URL content' ) );
+				exit;
+			}
+			// Fall through: same chat rules and message ids as sendMessage.
 		case 'sendMessage':
 			// Posting new events (0.5.0). Chat -1009999999999 does not exist;
 			// -1008888888888 has Telegram failing (500), so the post is retried.

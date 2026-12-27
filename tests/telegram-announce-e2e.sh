@@ -33,6 +33,7 @@ cat > wp-content/mu-plugins/cti-announce-test.php <<'PHP'
 // The test runs the queue itself, except in the over-HTTP check at the end.
 add_filter( 'cti_announce_on_publish', function () { return (bool) get_option( 'cti_test_announce_http' ); } );
 add_filter( 'cti_process_on_arrival', '__return_false' );
+add_filter( 'cti_announce_gap', '__return_zero' );
 if ( ! defined( 'DISABLE_WP_CRON' ) ) { define( 'DISABLE_WP_CRON', true ); }
 PHP
 ev 'CTI_Install::maybe_upgrade(); global $wpdb; $wpdb->query("DELETE FROM ".CTI_Install::table("announcements")); $wpdb->query("DELETE FROM ".CTI_Install::table("log")); delete_option(CTI_Announce_Config::OPTION); delete_option("cti_test_announce_http"); $wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE \"cti_lock_%\" OR option_name LIKE \"_transient_cti_alert_%\" OR option_name LIKE \"_transient_cti_announce_%\"");' >/dev/null
@@ -54,13 +55,13 @@ ok "the announce address refuses calls without the key (401)" $([ "$r" = 401 ] &
 r=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-CTI-Announce-Key: wrong' "$H/?rest_route=/colandb-intake/v1/announce")
 ok "and with a wrong key (401)" $([ "$r" = 401 ] && echo 1 || echo 0)
 ev 'update_option("cti_test_announce_http",1); $a=CTI_Announce_Config::all(); $a["wait"]=3; $a["feeds"][0]["on"]=true; CTI_Announce_Config::save($a); delete_transient(CTI_Announce_Runner::TRANSIENT);' >/dev/null
-N0=$(grep -c '^sendMessage' $T/telegram.log)
+N0=$(grep -cE '^send(Message|Photo)' $T/telegram.log)
 HID=$(ev 'wp_set_current_user(1); $id=CEC_Intake_API::create_event(array("cec_title"=>"TA Live Path Columbus","cec_start"=>gmdate("Y-m-d",strtotime("+12 days"))."T19:00","cec_location_mode"=>"in_person","cec_venue_custom_address"=>"1 High St","cec_venue_custom_city"=>"Columbus","cec_venue_custom_region"=>"Ohio","author_id"=>1)); echo $id;' | tail -1)
 # Publish through the REST API, as the weekly event search does.
 ev "wp_set_current_user(1); \$r=new WP_REST_Request('POST','/wp/v2/cec_event/$HID'); \$r->set_param('status','publish'); rest_do_request(\$r);" >/dev/null
 ok "published over REST: queued for Columbus" $([ "$(ev "echo CTI_Announce_Queue::row('columbus',$HID)['status'];")" = queued ] && echo 1 || echo 0)
 for i in $(seq 1 30); do sleep 1; [ "$(ev "echo CTI_Announce_Queue::row('columbus',$HID)['status'];")" = sent ] && break; done
-ok "posted on its own a few seconds later (status Posted, one message)" $([ "$(ev "echo CTI_Announce_Queue::row('columbus',$HID)['status'];")" = sent ] && [ $(( $(grep -c '^sendMessage' $T/telegram.log) - N0 )) = 1 ] && tail -1 $T/telegram.log | grep -q 'TA Live Path Columbus' && echo 1 || echo 0)
+ok "posted on its own a few seconds later (status Posted, one message)" $([ "$(ev "echo CTI_Announce_Queue::row('columbus',$HID)['status'];")" = sent ] && [ $(( $(grep -cE '^send(Message|Photo)' $T/telegram.log) - N0 )) = 1 ] && tail -1 $T/telegram.log | grep -q 'TA Live Path Columbus' && echo 1 || echo 0)
 
 # Tidy up.
 for t in $(cat $T/made.txt 2>/dev/null) $HID; do ev "foreach (get_posts(array('post_type'=>'cec_event','post_status'=>'any','numberposts'=>-1,'fields'=>'ids','meta_key'=>'_cec_recurrence_parent_id','meta_value'=>$t)) as \$k) wp_delete_post(\$k,true); wp_delete_post($t,true);" >/dev/null; done
