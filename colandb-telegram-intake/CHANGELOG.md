@@ -2,6 +2,18 @@
 
 Versions follow semver: PATCH = fixes, MINOR = features.
 
+## 0.11.0
+
+**A roundup already in a channel can be updated in place** (owner, 2026-12-27, after the Columbus roundup was switched to date order: "Can you edit the post you just made to reflect that?").
+
+- New "Update the post" button for each feed in the roundup table on the Post to Telegram tab. The bot rewrites its own post (Telegram's editMessageText) with the next 7 days' events and the feed's current settings. Nobody gets a new post or notification.
+- "Send a sample roundup" now remembers the post number(s) it made for each feed, and the box next to the button is filled in with them. Any other roundup post can be updated by pasting its t.me link or number.
+- If the roundup now needs more or fewer posts than were given, it isn't changed: editing can't add or remove a post. A post that already matches counts as done.
+- New file `class-cti-announce-roundup-edit.php`. Bots can only edit their own posts, so this works only on posts this bot made.
+- Not covered: the Columbus sample sent on 2026-12-27 before this version was installed wasn't remembered, so its number has to be entered by hand.
+
+**Verified** in the local WordPress kit: `tests/telegram-roundup-e2e.sh` 64/64. The new checks cover the remembered number, reading links, the edit call (same chat and number, HTML, previews off, no new post), "not modified", a missing post, a wrong post count, no number, and the tab's form. Also `tests/telegram-announce-e2e.sh` 67/67 and `tests/telegram-intake-e2e.sh` 109/109; the fake Telegram now answers editMessageText.
+
 ## 0.10.0
 
 **Each channel's roundup can be listed by city or by date** (owner, 2026-12-27, after seeing both roundups: "The columbus one can be sorted by date. since it's all in the same city but the regional one should be by city then date").

@@ -84,6 +84,15 @@ if ( preg_match( '#^/bot([^/]+)/(\w+)$#', $path, $m ) ) {
 			$n = (int) @file_get_contents( $dir . '/msgid' ) + 1;
 			file_put_contents( $dir . '/msgid', (string) $n );
 			tg_ok( array( 'message_id' => 500 + $n, 'chat' => array( 'id' => $p['chat_id'] ), 'text' => $p['text'] ) );
+		case 'editMessageText':
+			// 0.11.0: updating a roundup. 404 is a post that isn't there;
+			// 999 already has this text.
+			if ( 404 === (int) $p['message_id'] || 999 === (int) $p['message_id'] ) {
+				http_response_code( 400 );
+				echo json_encode( array( 'ok' => false, 'description' => 404 === (int) $p['message_id'] ? 'Bad Request: message to edit not found' : 'Bad Request: message is not modified: specified new message content and reply markup are exactly the same as a current content and reply markup of the message' ) );
+				exit;
+			}
+			tg_ok( array( 'message_id' => (int) $p['message_id'], 'chat' => array( 'id' => $p['chat_id'] ), 'text' => $p['text'] ) );
 		case 'getFile':
 			$id = (string) $p['file_id'];
 			$sizes = array( 'big' => 50000000 );

@@ -27,6 +27,14 @@ final class CTI_Announce_Admin {
 		return $out . '<button type="submit" class="' . esc_attr( $class ) . '">' . esc_html( $label ) . '</button></form>';
 	}
 
+	/** "Update the post" (0.11.0): the post number(s), prefilled with the last sample's. */
+	private static function update_form( $f ) {
+		$out  = '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline-block;margin:2px 4px 2px 0;">' . wp_nonce_field( self::ACTION, '_wpnonce', true, false );
+		$out .= '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '"><input type="hidden" name="do" value="roundup_update"><input type="hidden" name="feed" value="' . esc_attr( $f['key'] ) . '">';
+		$out .= '<input type="text" name="ids" value="' . esc_attr( implode( ', ', CTI_Announce_Roundup_Edit::last_sample( $f['key'] ) ) ) . '" placeholder="Post link or number" aria-label="Post to update" style="width:11em;"> ';
+		return $out . '<button type="submit" class="button">Update the post</button></form>';
+	}
+
 	public static function render() {
 		$all = CTI_Announce_Config::all();
 		echo '<h2>Post new events to Telegram</h2>';
@@ -129,10 +137,10 @@ final class CTI_Announce_Admin {
 				esc_html( ! $f['on'] ? 'Off (feed is off)' : ( $f['roundup'] ? 'On' : 'Off' ) ),
 				esc_html( ! empty( $s['slot'] ) ? wp_date( 'D, M j, g:i a', (int) $s['slot'] ) : 'Never' ),
 				esc_html( ! empty( $s['status'] ) ? ( isset( $labels[ $s['status'] ] ) ? $labels[ $s['status'] ] : $s['status'] ) . ( isset( $s['count'] ) && $s['count'] ? ' (' . (int) $s['count'] . ' events)' : '' ) . ( ! empty( $s['reason'] ) ? ': ' . $s['reason'] : '' ) : '' ),
-				self::button( 'roundup_sample', array( 'feed' => $f['key'] ), 'Send a sample roundup' ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				self::button( 'roundup_sample', array( 'feed' => $f['key'] ), 'Send a sample roundup' ) . self::update_form( $f ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			);
 		}
-		echo '</tbody></table><p class="description">"Send a sample roundup" posts the next 7 days\' events for that feed now, so you can see it. It doesn\'t count as the week\'s roundup.</p>';
+		echo '</tbody></table><p class="description">"Send a sample roundup" posts the next 7 days\' events for that feed now, so you can see it. It doesn\'t count as the week\'s roundup. "Update the post" rewrites a roundup already in the channel (the bot edits its own post, no new post), with this week\'s events and the current settings: it fills in the last sample\'s post number, or enter the post\'s link or number (the last part of its t.me link). A roundup that has become longer or shorter than the post can\'t be updated in place.</p>';
 	}
 
 	private static function render_log() {
@@ -216,6 +224,19 @@ final class CTI_Announce_Admin {
 					$msg = is_wp_error( $r ) ? '' : sprintf( 'Sent a sample roundup of %d event(s) to "%s" (%d post(s)).', $r['count'], $feed['label'], $r['posts'] );
 				}
 				CTI_Log::add( 0, 0, is_wp_error( $r ) ? 'announce_test_failed' : 'announce_test', ( $feed ? $feed['key'] : '?' ) . ': sample roundup ' . ( is_wp_error( $r ) ? 'failed: ' . $r->get_error_message() : 'sent' ) );
+				break;
+			case 'roundup_update':
+				$feed = CTI_Announce_Config::feed( isset( $_POST['feed'] ) ? sanitize_key( $_POST['feed'] ) : '' );
+				$ids  = CTI_Announce_Roundup_Edit::parse_ids( isset( $_POST['ids'] ) ? sanitize_text_field( wp_unslash( $_POST['ids'] ) ) : '' );
+				if ( ! $feed || '' === $feed['chat'] ) {
+					$r = new WP_Error( 'cti_feed', 'That feed has no group or channel.' );
+				} elseif ( ! CTI_Announce_Roundup::available() ) {
+					$r = new WP_Error( 'cti_cec', 'The weekly roundup needs Community Events Calendar 1.70.0 or later.' );
+				} else {
+					$r   = CTI_Announce_Roundup_Edit::update( $feed, $ids );
+					$msg = is_wp_error( $r ) ? '' : sprintf( 'Updated the roundup in "%s": %d event(s) in %d post(s).', $feed['label'], $r['count'], $r['posts'] );
+				}
+				CTI_Log::add( 0, 0, is_wp_error( $r ) ? 'announce_test_failed' : 'announce_test', ( $feed ? $feed['key'] : '?' ) . ': roundup post ' . implode( ', ', $ids ) . ' update ' . ( is_wp_error( $r ) ? 'failed: ' . $r->get_error_message() : 'done' ) );
 				break;
 			case 'again':
 				$id = isset( $_POST['row'] ) ? (int) $_POST['row'] : 0;
