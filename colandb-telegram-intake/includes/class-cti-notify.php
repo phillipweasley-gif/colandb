@@ -99,4 +99,24 @@ final class CTI_Notify {
 			sprintf( "%d new event(s) for \"%s\" could not be posted to Telegram.\n\nTelegram said: %s\n\nThe events are still on the calendar; only the Telegram post is missing. Check the feed's group and topic, then use \"Post again\":\n%s", $count, $feed['label'], $message, add_query_arg( array( 'post_type' => 'cec_event', 'page' => CTI_Admin::PAGE, 'tab' => 'announce' ), admin_url( 'edit.php' ) ) )
 		);
 	}
+
+	/**
+	 * A weekly roundup failed for good (0.7.0): tell the site admin, at most
+	 * once per 6 hours for the same problem.
+	 */
+	public static function roundup_failed( $feed, $message ) {
+		$message = CTI_Log::redact( (string) $message );
+		$key     = 'cti_alert_' . md5( 'roundup|' . $feed['key'] . '|' . $message );
+		if ( get_transient( $key ) ) {
+			return;
+		}
+		set_transient( $key, 1, 6 * HOUR_IN_SECONDS );
+		$site = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+		wp_mail(
+			get_option( 'admin_email' ),
+			/* translators: %s: site name */
+			sprintf( __( '[%s] The weekly events roundup could not be posted to Telegram', 'cti' ), $site ),
+			sprintf( "This week's roundup for \"%s\" could not be posted to Telegram.\n\nTelegram said: %s\n\nThe events are still on the calendar; only the Telegram post is missing. Check the feed's group and topic, then use \"Send a sample roundup\" to post it by hand:\n%s", $feed['label'], $message, add_query_arg( array( 'post_type' => 'cec_event', 'page' => CTI_Admin::PAGE, 'tab' => 'announce' ), admin_url( 'edit.php' ) ) )
+		);
+	}
 }

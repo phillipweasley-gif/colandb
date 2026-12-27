@@ -6,6 +6,14 @@ Custom WordPress plugin. Not a git repo — this file is the change history in l
 
 ---
 
+## 1.70.0
+
+**A list of a week's events for the Telegram weekly roundup** (owner, 2026-12-27, chose a weekly Telegram post of the coming week's events). New public function `cec_get_public_event_ids_between( $from_ts, $to_ts )` (`CEC_Public_API::ids_between()`): IDs of **published** events starting in a time range, in start order, read in the site's time zone like the city pages. Each date of a series is its own event. Pass the IDs to `cec_get_public_events()`. Nothing else changes.
+
+**Verified** in the local WordPress kit by `tests/telegram-roundup-e2e.sh` (published events in range and order; pending, earlier and later ones left out; a weekly series once per week). Regression: `tests/telegram-announce-e2e.sh` 62/62.
+
+---
+
 ## 1.69.0
 
 **More of the event page in the public API, for the Telegram posts** (owner, 2026-12-27: "It should post the flyer and all the pertinent details along with a link to the colandb.com post"). `cec_get_public_event()` adds, all already shown on the event page:

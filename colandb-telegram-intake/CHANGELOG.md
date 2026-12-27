@@ -2,6 +2,22 @@
 
 Versions follow semver: PATCH = fixes, MINOR = features.
 
+## 0.7.0
+
+**A weekly roundup of the coming week's events** (owner, 2026-12-27: "how do we handle events that have already been posted? Do we have a once a week post for events for the coming week?", then chose "Weekly roundup post"; and "when events get added after the roundup they'll be posted to the channel as well?" Yes: new events still get their own post).
+
+- **When:** once a week, **Tuesday at 9:00 am** by default (after the Tuesday event search, matching the weekly Instagram post). Day and time are settings on the Post to Telegram tab. It lists the events starting from then until the day before the next roundup (Tuesday through Monday).
+- **Where:** each feed that is on and has the new **Weekly roundup** box ticked (on by default, also for feeds saved before 0.7.0). Same group, topic and places as the feed's new-event posts.
+- **What:** "🗓 *Columbus* events this week" and the dates, then the events by day: time (or "All day"), the title linked to its page, and the venue and city. It ends with a link to the calendar (new per-feed **Roundup links to**, for example the city's events page; empty means the events calendar) and "New events are posted here as they are added." Text only, link previews off. A busy week is split into several posts under Telegram's 4,096 characters, never mid-line; later posts say "(continued)" and repeat the day.
+- **Left out:** events in other places, online events (for feeds with a place), cancelled events, events with "Don't post this event to Telegram", unpublished ones, and events already started. Each date of a series is listed on its own day.
+- **Once a week per feed** (option `cti_roundup_state`). A roundup more than 12 hours late is skipped, so installing or turning a feed on mid-week doesn't post a stale one. A week with no events posts nothing (logged). Telegram outages are retried every 15 minutes, 4 tries, carrying on from the part that failed; a permanent error emails the site admin once per 6 hours and shows on the tab.
+- **On time without WP-Cron** (off on the live site): at the end of any request, one autoloaded number (`cti_roundup_next`) says when a roundup is next due; once it has passed the site calls itself (`/colandb-intake/v1/roundup`, its own HMAC key) and that call posts. WP-Cron is the backup.
+- **Admin:** a "Weekly roundup" section on the Post to Telegram tab shows when it posts next, each feed's last roundup and result, and **Send a sample roundup** (posts the next 7 days now; doesn't count as the week's). Log entries `announce_roundup_sent`, `_empty`, `_failed`.
+- Separate files: `class-cti-announce-roundup.php` (when and what to post), `-roundup-format.php` (the post), `-roundup-trigger.php` (starting it on time). `class-cti-announce-config.php` gained the settings, `class-cti-announce-admin.php` the section, `class-cti-notify.php` the failure email.
+- Needs Community Events Calendar 1.70.0 (`cec_get_public_event_ids_between()`); with an older calendar the tab says so and no roundup is posted.
+
+**Verified** in the local WordPress kit against a fake Telegram: new `tests/telegram-roundup-e2e.sh` 43/43 (settings and older saved feeds, the weekly time including a clock change, 12-hour limit, the post's order, lines, escaping and link, everything left out, once a week, empty week, chat not found with the admin email, outage retries then Failed, then posted once Telegram answers, splitting 90 events, the sample button, the tab, and starting on its own from a page visit over real HTTP with WP-Cron off). Regression: `tests/telegram-announce-e2e.sh` 62/62, `tests/telegram-intake-e2e.sh` 109/109. Not yet run against real Telegram: the first check is "Send a sample roundup" after install.
+
 ## 0.6.0
 
 **Each new event is its own Telegram post, with its flyer and the details in the Event Board template's order** (owner, 2026-12-27, after the first test post: "It should post the flyer and all the pertinent details along with a link to the colandb.com post", and "Much like the template we used for CLC we should post the details in a consistent format that's easy to follow. So, Poster/Image or Logo of the host (Flyer should be the default), then the event details, then the link to the event").

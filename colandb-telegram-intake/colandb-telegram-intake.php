@@ -2,7 +2,7 @@
 /**
  * Plugin Name: COL&B Telegram Event Intake
  * Description: Reads event announcements from an approved list of Telegram channels and puts them in the Community Events Calendar's review queue (never publishes them), and posts newly published calendar events to chosen Telegram groups or channels.
- * Version: 0.6.0
+ * Version: 0.7.0
  * Author: RA Marketing
  * Requires PHP: 7.4
  * Requires Plugins: community-events-calendar
@@ -11,7 +11,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CTI_VERSION', '0.6.0' );
+define( 'CTI_VERSION', '0.7.0' );
 define( 'CTI_DIR', plugin_dir_path( __FILE__ ) );
 // The Community Events Calendar release that first shipped the intake API.
 define( 'CTI_MIN_CEC_VERSION', '1.47.0' );
@@ -36,6 +36,9 @@ require_once CTI_DIR . 'includes/class-cti-announce-sender.php';
 require_once CTI_DIR . 'includes/class-cti-announce-runner.php';
 require_once CTI_DIR . 'includes/class-cti-announce-admin.php';
 require_once CTI_DIR . 'includes/class-cti-announce-event-box.php';
+require_once CTI_DIR . 'includes/class-cti-announce-roundup-format.php';
+require_once CTI_DIR . 'includes/class-cti-announce-roundup.php';
+require_once CTI_DIR . 'includes/class-cti-announce-roundup-trigger.php';
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	require_once CTI_DIR . 'includes/class-cti-cli.php';
 }
@@ -53,6 +56,9 @@ add_action( 'plugins_loaded', array( 'CTI_Announce_Sender', 'init' ) );
 add_action( 'plugins_loaded', array( 'CTI_Announce_Runner', 'init' ) );
 add_action( 'plugins_loaded', array( 'CTI_Announce_Admin', 'init' ) );
 add_action( 'plugins_loaded', array( 'CTI_Announce_Event_Box', 'init' ) );
+// 0.7.0: weekly roundup of the coming week's events.
+add_action( 'plugins_loaded', array( 'CTI_Announce_Roundup', 'init' ) );
+add_action( 'plugins_loaded', array( 'CTI_Announce_Roundup_Trigger', 'init' ) );
 
 // The COL&B updater installs new releases of this plugin too.
 add_filter(
