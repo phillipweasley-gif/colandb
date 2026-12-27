@@ -41,9 +41,9 @@ final class CTI_Announce_Admin {
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( self::ACTION );
 		echo '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '"><input type="hidden" name="do" value="save">';
-		echo '<table class="widefat striped" style="max-width:1200px;"><thead><tr><th>On</th><th>Name</th><th>Telegram group or channel</th><th>Topic number</th><th>State</th><th>Only these cities</th><th>Leave out these cities</th></tr></thead><tbody>';
+		echo '<table class="widefat striped" style="max-width:1200px;"><thead><tr><th>On</th><th>Name</th><th>Telegram group or channel</th><th>Topic number</th><th>State</th><th>Only these cities</th><th>Leave out these cities</th><th>Weekly roundup</th><th>Roundup links to</th></tr></thead><tbody>';
 		$rows   = $all['feeds'];
-		$rows[] = array( 'key' => '', 'label' => '', 'on' => false, 'chat' => '', 'topic' => 0, 'region' => 'Ohio', 'cities' => array(), 'except' => array() );
+		$rows[] = array( 'key' => '', 'label' => '', 'on' => false, 'chat' => '', 'topic' => 0, 'region' => 'Ohio', 'cities' => array(), 'except' => array(), 'roundup' => true, 'link' => '' );
 		foreach ( $rows as $i => $f ) {
 			$n = 'feeds[' . (int) $i . ']';
 			echo '<tr>';
@@ -54,11 +54,19 @@ final class CTI_Announce_Admin {
 			printf( '<td><input type="text" name="%s[region]" value="%s" placeholder="any" style="width:7em;"></td>', esc_attr( $n ), esc_attr( $f['region'] ) );
 			printf( '<td><input type="text" name="%s[cities]" value="%s" placeholder="any" style="width:12em;"></td>', esc_attr( $n ), esc_attr( implode( ', ', $f['cities'] ) ) );
 			printf( '<td><input type="text" name="%s[except]" value="%s" placeholder="none" style="width:12em;"></td>', esc_attr( $n ), esc_attr( implode( ', ', $f['except'] ) ) );
+			printf( '<td><input type="hidden" name="%1$s[roundup]" value="0"><input type="checkbox" name="%1$s[roundup]" value="1" %2$s aria-label="Weekly roundup"></td>', esc_attr( $n ), checked( $f['roundup'], true, false ) );
+			printf( '<td><input type="url" name="%s[link]" value="%s" placeholder="%s" style="width:14em;"></td>', esc_attr( $n ), esc_attr( $f['link'] ), esc_attr( '' === $f['key'] ? '' : 'the events calendar' ) );
 			echo '</tr>';
 		}
 		echo '</tbody></table>';
 		printf( '<p><label>Wait <input type="number" min="0" max="30" name="wait_minutes" value="%s" style="width:4em;"> minutes after the last newly published event before posting, so a batch being published goes out together.</label></p>', esc_attr( (string) round( (int) $all['wait'] / 60, 1 ) ) );
-		echo '<p class="description">Group or channel: the chat ID (a number starting -100) or the public @username. The bot must be a member of a group, or an admin allowed to post in a channel. Topic number: in a group with topics, the number at the end of the topic\'s link (t.me/c/…/<strong>12</strong>); leave empty for a channel or a group without topics. Cities are separated by commas and spelled as on the calendar\'s City filter. To remove a feed, empty its name and group.</p>';
+		$days = array( 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday' );
+		echo '<p><label>Post the weekly roundup on <select name="roundup_day">';
+		foreach ( $days as $i => $d ) {
+			echo '<option value="' . (int) $i . '" ' . selected( (int) $all['roundup_day'], $i, false ) . '>' . esc_html( $d ) . '</option>';
+		}
+		printf( '</select></label> <label>at <input type="time" name="roundup_time" value="%s"></label> (site time). It lists the events in the following 7 days, through the day before the next roundup.</p>', esc_attr( $all['roundup_time'] ) );
+		echo '<p class="description">Group or channel: the chat ID (a number starting -100) or the public @username. The bot must be a member of a group, or an admin allowed to post in a channel. Topic number: in a group with topics, the number at the end of the topic\'s link (t.me/c/…/<strong>12</strong>); leave empty for a channel or a group without topics. Cities are separated by commas and spelled as on the calendar\'s City filter. To remove a feed, empty its name and group. Weekly roundup: once a week, one post (or a few, in a busy week) listing every event in the feed\'s area for the coming week, by day, with a link to the calendar; it is only posted while the feed is on. Roundup links to: the calendar page the roundup ends with, for example the city\'s events page; empty means the events calendar.</p>';
 		submit_button( 'Save' );
 		echo '</form>';
 
@@ -87,7 +95,42 @@ final class CTI_Announce_Admin {
 			echo '</select></label> <button type="submit" class="button">Send this event\'s post</button></form>';
 			echo '<p class="description">The event ID is the number in its edit link (post=<strong>123</strong>). It must be published.</p>';
 		}
+		self::render_roundup();
 		self::render_log();
+	}
+
+	/** The weekly roundup: when it posts, what each feed last got, a sample. */
+	private static function render_roundup() {
+		echo '<h3>Weekly roundup</h3>';
+		if ( ! CTI_Announce_Roundup::available() ) {
+			echo '<div class="notice notice-warning inline"><p>The weekly roundup needs Community Events Calendar 1.70.0 or later. Until then it is not posted.</p></div>';
+		}
+		$next = CTI_Announce_Roundup::next_slot();
+		echo '<p>Posts every ' . esc_html( CTI_Announce_Roundup::when_label() ) . '. Next: ' . esc_html( wp_date( 'l, F j \a\t g:i a', $next ) ) . '. New events published during the week still get their own post as well.</p>';
+		$state = CTI_Announce_Roundup::state();
+		$feeds = array_filter(
+			CTI_Announce_Config::feeds(),
+			static function ( $f ) {
+				return '' !== $f['chat'];
+			}
+		);
+		if ( ! $feeds ) {
+			return;
+		}
+		$labels = array( 'sent' => 'Posted', 'empty' => 'Nothing to post (no events)', 'retry' => 'Telegram problem, trying again', 'failed' => 'Failed' );
+		echo '<table class="widefat striped" style="max-width:1200px;"><thead><tr><th>Feed</th><th>Roundup</th><th>Last week posted</th><th>Result</th><th></th></tr></thead><tbody>';
+		foreach ( $feeds as $f ) {
+			$s = isset( $state[ $f['key'] ] ) ? $state[ $f['key'] ] : array();
+			printf(
+				'<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
+				esc_html( $f['label'] ),
+				esc_html( ! $f['on'] ? 'Off (feed is off)' : ( $f['roundup'] ? 'On' : 'Off' ) ),
+				esc_html( ! empty( $s['slot'] ) ? wp_date( 'D, M j, g:i a', (int) $s['slot'] ) : 'Never' ),
+				esc_html( ! empty( $s['status'] ) ? ( isset( $labels[ $s['status'] ] ) ? $labels[ $s['status'] ] : $s['status'] ) . ( isset( $s['count'] ) && $s['count'] ? ' (' . (int) $s['count'] . ' events)' : '' ) . ( ! empty( $s['reason'] ) ? ': ' . $s['reason'] : '' ) : '' ),
+				self::button( 'roundup_sample', array( 'feed' => $f['key'] ), 'Send a sample roundup' ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			);
+		}
+		echo '</tbody></table><p class="description">"Send a sample roundup" posts the next 7 days\' events for that feed now, so you can see it. It doesn\'t count as the week\'s roundup.</p>';
 	}
 
 	private static function render_log() {
@@ -160,6 +203,18 @@ final class CTI_Announce_Admin {
 				}
 				CTI_Log::add( 0, 0, is_wp_error( $r ) ? 'announce_test_failed' : 'announce_test', ( $feed ? $feed['key'] : '?' ) . ': sample post for event #' . $id . ( is_wp_error( $r ) ? ' failed: ' . $r->get_error_message() : ' sent' ) );
 				break;
+			case 'roundup_sample':
+				$feed = CTI_Announce_Config::feed( isset( $_POST['feed'] ) ? sanitize_key( $_POST['feed'] ) : '' );
+				if ( ! $feed || '' === $feed['chat'] ) {
+					$r = new WP_Error( 'cti_feed', 'That feed has no group or channel.' );
+				} elseif ( ! CTI_Announce_Roundup::available() ) {
+					$r = new WP_Error( 'cti_cec', 'The weekly roundup needs Community Events Calendar 1.70.0 or later.' );
+				} else {
+					$r   = CTI_Announce_Roundup::sample( $feed );
+					$msg = is_wp_error( $r ) ? '' : sprintf( 'Sent a sample roundup of %d event(s) to "%s" (%d post(s)).', $r['count'], $feed['label'], $r['posts'] );
+				}
+				CTI_Log::add( 0, 0, is_wp_error( $r ) ? 'announce_test_failed' : 'announce_test', ( $feed ? $feed['key'] : '?' ) . ': sample roundup ' . ( is_wp_error( $r ) ? 'failed: ' . $r->get_error_message() : 'sent' ) );
+				break;
 			case 'again':
 				$id = isset( $_POST['row'] ) ? (int) $_POST['row'] : 0;
 				CTI_Announce_Queue::update( $id, array( 'status' => 'queued', 'attempts' => 0, 'next_attempt' => null, 'reason' => 'Queued again by an editor.', 'queued_at' => gmdate( 'Y-m-d H:i:s', time() - CTI_Announce_Config::wait() ) ) );
@@ -209,6 +264,12 @@ final class CTI_Announce_Admin {
 		$all['feeds'] = $feeds;
 		if ( isset( $_POST['wait_minutes'] ) ) {
 			$all['wait'] = (int) round( max( 0, min( 30, (float) $_POST['wait_minutes'] ) ) * 60 );
+		}
+		if ( isset( $_POST['roundup_day'] ) ) {
+			$all['roundup_day'] = max( 0, min( 6, (int) $_POST['roundup_day'] ) );
+		}
+		if ( isset( $_POST['roundup_time'] ) ) {
+			$all['roundup_time'] = CTI_Announce_Config::clean_time( sanitize_text_field( wp_unslash( $_POST['roundup_time'] ) ) );
 		}
 		CTI_Announce_Config::save( $all );
 		// phpcs:enable

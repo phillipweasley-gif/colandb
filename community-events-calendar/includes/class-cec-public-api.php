@@ -119,6 +119,43 @@ class CEC_Public_API {
 	}
 
 	/**
+	 * IDs of published events that start between two times (1.70.0), in
+	 * start order. Each date of a series is its own event, so a weekly
+	 * night appears once per week. Times are Unix timestamps; the stored
+	 * start is the event's local "Y-m-d\TH:i", compared in the site's time
+	 * zone as the calendar does.
+	 *
+	 * @return int[]
+	 */
+	public static function ids_between( $from_ts, $to_ts, $limit = 500 ) {
+		$tz   = wp_timezone();
+		$from = ( new DateTime( '@' . (int) $from_ts ) )->setTimezone( $tz )->format( 'Y-m-d\TH:i' );
+		$to   = ( new DateTime( '@' . (int) $to_ts ) )->setTimezone( $tz )->format( 'Y-m-d\TH:i' );
+		return array_map(
+			'intval',
+			get_posts(
+				array(
+					'post_type'      => 'cec_event',
+					'post_status'    => 'publish',
+					'posts_per_page' => max( 1, (int) $limit ),
+					'no_found_rows'  => true,
+					'fields'         => 'ids',
+					'meta_key'       => '_cec_start', // phpcs:ignore WordPress.DB.SlowDBQuery
+					'orderby'        => 'meta_value',
+					'order'          => 'ASC',
+					'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery
+						array(
+							'key'     => '_cec_start',
+							'value'   => array( $from, $to ),
+							'compare' => 'BETWEEN',
+						),
+					),
+				)
+			)
+		);
+	}
+
+	/**
 	 * Same as get() for several IDs at once; unpublished/missing IDs are
 	 * simply absent from the result, which is keyed by event ID.
 	 */
@@ -152,4 +189,12 @@ function cec_get_public_event( $event_id ) {
  */
 function cec_get_public_events( $event_ids ) {
 	return CEC_Public_API::get_many( $event_ids );
+}
+
+/**
+ * IDs of published events starting between two Unix times, in start order
+ * (1.70.0). Pass them to cec_get_public_events(). See CEC_Public_API.
+ */
+function cec_get_public_event_ids_between( $from_ts, $to_ts, $limit = 500 ) {
+	return CEC_Public_API::ids_between( $from_ts, $to_ts, $limit );
 }
