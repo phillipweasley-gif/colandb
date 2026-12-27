@@ -2,6 +2,22 @@
 
 Versions follow semver: PATCH = fixes, MINOR = features.
 
+## 0.8.0
+
+**A support line at the end of every weekly roundup** (owner, 2026-12-27: "Can we make sure to add a line of if you need assistance or help with mental or family issues and direct to the mental health page? I feel like that wording is wrong but it should be on the bottom of the weekly roundup.").
+
+- The last line of each roundup now reads: "💜 Going through a hard time with your mental health, family or anything else? You are not alone. *Find support and crisis lines*". The link goes to the site's mental health support page (`/mental-health-support/`, the page with each city's crisis and support lines).
+- Both the text and the link can be changed on the Post to Telegram tab, under the roundup day and time. If the text is emptied, the line is left out. If no link is set and the page isn't published, the line is left out as well, so it never points nowhere.
+- In a week split into several posts, the line appears only once, at the very end, after the calendar link.
+
+**A channel can be both read for events and posted to** (owner, 2026-12-27, chose the CCP PAH event channel @ccpchannel, already on the approved list, for Columbus events: "that will be fr Columbus based events and the bot should send those there", and "that's important otherwise it'll create a cycle").
+
+- **The bot never reads its own posts back in.** A message whose text has the site's own "Full details on colandb.com" (an event post) or "Full calendar on colandb.com" (a roundup) is skipped on arrival (`filtered_own_post`), in channels and groups. A host's own posts in that channel are still read as before.
+- **An event is not posted back into the channel it came from.** If an event was read from a post in a feed's channel, that feed skips it, with the reason "came from a post in this same Telegram channel" on the tab, because the host already announced it there. It still goes to the other feeds and is still listed in the weekly roundup. A feed given as `@username` is matched by asking Telegram for the channel's number (`getChat`, remembered for a day).
+- New file `class-cti-announce-source.php`. `class-cti-receiver.php` and `class-cti-announce-sender.php` each gained one check.
+
+**Verified** in the local WordPress kit: `tests/telegram-roundup-e2e.sh` 48/48. New checks cover the default line and link, its place at the end, changing and escaping the text, emptying it, and the feeds staying unchanged when saved. `tests/telegram-announce-e2e.sh` 67/67. Its new checks cover the bot's own posts in a channel it reads not being read back in while a host's post still is, and an event from a channel's post not being posted back there, by @username or number, while it still goes to other feeds. Regression: `tests/telegram-intake-e2e.sh` 109/109.
+
 ## 0.7.0
 
 **A weekly roundup of the coming week's events** (owner, 2026-12-27: "how do we handle events that have already been posted? Do we have a once a week post for events for the coming week?", then chose "Weekly roundup post"; and "when events get added after the roundup they'll be posted to the channel as well?" Yes: new events still get their own post).

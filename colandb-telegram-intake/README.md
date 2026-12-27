@@ -280,6 +280,8 @@ Needs Community Events Calendar 1.70.0 (`cec_get_public_event_ids_between()`).
 - **The post.** "🗓 <Feed> events this week" and the dates, then by day: time, linked title, venue and city; then a link to the calendar (**Roundup links to**, empty = the events calendar). Text, no link preview; a busy week becomes several posts under 4,096 characters. Cancelled, online (for feeds with a place), "Don't post to Telegram", unpublished and already-started events are left out.
 - **Once a week per feed** (option `cti_roundup_state`); a roundup more than 12 hours late is skipped; an empty week posts nothing. Outages retried every 15 minutes (4 tries); a permanent error emails the admin.
 - **On time without WP-Cron.** Every request compares the time with one autoloaded option (`cti_roundup_next`); once due, the site calls itself (`POST /wp-json/colandb-intake/v1/roundup`, key `X-CTI-Roundup-Key`, an HMAC of the webhook secret) and that call posts. WP-Cron is the backup. Filter `cti_roundup_on_request` turns the check off.
+- **A channel both read and posted to (0.8.0).** The site's own posts ("Full details on …" / "Full calendar on …") are never read back in, and an event read from a channel's post isn't posted back to that channel (it is still in the roundup).
+- **Support line (0.8.0).** Every roundup ends with a line pointing to support (default text about mental health and family, linking to `/mental-health-support/`). Text and link are settings; empty text means no line.
 - **Send a sample roundup** posts the next 7 days for a feed now without counting as the week's roundup.
 
 ## Files
@@ -303,6 +305,7 @@ Needs Community Events Calendar 1.70.0 (`cec_get_public_event_ids_between()`).
 | `includes/class-cti-announce-runner.php` | Posting new events: the site's call to itself after a publish |
 | `includes/class-cti-announce-admin.php` | Posting new events: the "Post to Telegram" tab and its log |
 | `includes/class-cti-announce-event-box.php` | Posting new events: the per-event "Don't post this event to Telegram" box and REST field |
+| `includes/class-cti-announce-source.php` | A channel both read and posted to: own posts not read back, events not posted back to their source channel |
 | `includes/class-cti-announce-roundup.php` | Weekly roundup: when it is due, which events, sending, retries |
 | `includes/class-cti-announce-roundup-format.php` | Weekly roundup: the post text, split for long weeks |
 | `includes/class-cti-announce-roundup-trigger.php` | Weekly roundup: starting it on time without WP-Cron |
